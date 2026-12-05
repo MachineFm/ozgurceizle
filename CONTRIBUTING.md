@@ -45,6 +45,18 @@ sayfasında görünür.
 - Telefonda Android uygulaması için `npm run tauri -- android dev` kullan. Android TV'de veya emülatörde kumandayla sekmeler arasında dolaş, **Ara** sekmesinden bir başlık ara ve geri dön. Tarayıcıdaki `?tv` TV yerleşimini gösterir ama gerçek kumanda ve oynatma testinin yerini tutmaz.
 - PR öncesi masaüstünde aramayı ve filtreleri, telefonda dar ekranda menüyü, TV'de kumandayla odağı ayrı ayrı kontrol et.
 
+### Android'de mevcut kuruluma dokunmadan test
+
+TV'deki APK farklı bir anahtarla imzalanmışsa uygulamayı kaldırma. PowerShell'de ayrı test paketi üret:
+
+```powershell
+$env:OZGURCEIZLE_SIDE_BY_SIDE = '1'
+npm run tauri -- android build --debug --target armv7 --apk
+Remove-Item Env:OZGURCEIZLE_SIDE_BY_SIDE
+```
+
+Kurulumdan önce `aapt dump badging <apk>` çıktısında `com.ozgurceizle.app.dev` ve TV'nin ABI'sini doğrula. Bu paket ayrı uygulama verisi kullanır; mevcut kurulumun ayarlarını taşımaz. x86_64 telefon emülatörü için `--target x86_64` kullan. Normal sürüm için bu ortam değişkenini ayarlama.
+
 ## PR göndermeden önce
 
 ```sh

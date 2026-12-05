@@ -61,27 +61,42 @@ function rectFor(el: Element): DOMRect {
   return card ? card.getBoundingClientRect() : r;
 }
 
-function isVisible(el: Element): boolean {
-  if (el.closest('[inert], [aria-hidden="true"], [data-visible="false"]')) return false;
+function visibleRect(el: Element): DOMRect | null {
+  if (el.closest('[inert], [aria-hidden="true"], [data-visible="false"]')) return null;
   const r = rectFor(el);
-  if (r.width < 2 || r.height < 2) return false;
+  if (r.width < 2 || r.height < 2) return null;
   const style = getComputedStyle(el);
-  return style.visibility !== 'hidden' && style.display !== 'none' && Number(style.opacity) > 0.05;
+  return style.visibility !== 'hidden' && style.display !== 'none' && Number(style.opacity) > 0.05 ? r : null;
 }
 
 /** The top-most open layer: a modal dialog or popover menu, else the page. */
 function activeScope(): ParentNode {
-  const menus = [...document.querySelectorAll('[role="menu"], [role="listbox"]')].filter(isVisible);
+  const menus = [...document.querySelectorAll('[role="menu"], [role="listbox"]')].filter(visibleRect);
   if (menus.length) return menus[menus.length - 1];
-  const dialogs = [...document.querySelectorAll('dialog[open], [role="dialog"]:not(dialog)')].filter(isVisible);
+  const dialogs = [...document.querySelectorAll('dialog[open], [role="dialog"]:not(dialog)')].filter(visibleRect);
   if (dialogs.length) return dialogs[dialogs.length - 1];
   return document;
 }
 
-function candidates(scope: ParentNode): HTMLElement[] {
-  const all = [...scope.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(isVisible);
-  // Scroll regions (e.g. a Carousel) are focusable too; land on their items instead.
-  return all.filter(el => !all.some(other => other !== el && el.contains(other)));
+interface FocusCandidate {
+  el: HTMLElement;
+  rect: DOMRect;
+}
+
+function candidates(scope: ParentNode): FocusCandidate[] {
+  const all = new Map<HTMLElement, DOMRect>();
+  for (const el of scope.querySelectorAll<HTMLElement>(FOCUSABLE)) {
+    const rect = visibleRect(el);
+    if (rect) all.set(el, rect);
+  }
+  // Scroll regions can be focusable too. Mark candidate ancestors instead of comparing every pair.
+  const parents = new Set<HTMLElement>();
+  for (const el of all.keys()) {
+    for (let parent = el.parentElement; parent && parent !== scope; parent = parent.parentElement) {
+      if (all.has(parent)) parents.add(parent);
+    }
+  }
+  return [...all].filter(([el]) => !parents.has(el)).map(([el, rect]) => ({el, rect}));
 }
 
 function center(r: DOMRect) {
@@ -89,14 +104,13 @@ function center(r: DOMRect) {
 }
 
 /** Picks the nearest element in `dir`, preferring ones aligned with the current row/column. */
-function nearest(from: DOMRect, dir: Direction, list: HTMLElement[], self: Element | null): HTMLElement | null {
+function nearest(from: DOMRect, dir: Direction, list: FocusCandidate[], self: Element | null): HTMLElement | null {
   const a = center(from);
   const horizontal = dir === 'left' || dir === 'right';
   let best: HTMLElement | null = null;
   let bestScore = Infinity;
-  for (const el of list) {
+  for (const {el, rect: r} of list) {
     if (el === self || el.contains(self) || (self && self.contains(el))) continue;
-    const r = rectFor(el);
     const b = center(r);
     const dx = b.x - a.x;
     const dy = b.y - a.y;
@@ -158,12 +172,12 @@ function moveFocus(dir: Direction): boolean {
   const inScope = current && current !== document.body && (scope === document || (scope as Element).contains(current));
   const target = inScope
     ? nearest(rectFor(current), dir, list, current)
-    : list[0];
+    : list[0].el;
   if (!target) return false;
   // `focusVisible` keeps the focus ring on for remote navigation (Chromium/WebView).
   target.focus({preventScroll: true, focusVisible: true} as FocusOptions);
   const visual = target.closest('[data-pressable-container]') ?? target;
-  visual.scrollIntoView({block: 'nearest', inline: 'nearest', behavior: 'smooth'});
+  visual.scrollIntoView({block: 'nearest', inline: 'nearest', behavior: usesTvLayout ? 'instant' : 'smooth'});
   return true;
 }
 

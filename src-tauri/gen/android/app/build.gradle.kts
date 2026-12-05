@@ -43,13 +43,19 @@ android {
     }
     compileSdk = 37
     namespace = "com.ozgurceizle.app"
+    // Opt in only for local testing when the installed package uses a different signer.
+    val sideBySide = providers.environmentVariable("OZGURCEIZLE_SIDE_BY_SIDE").orNull == "1"
     defaultConfig {
         manifestPlaceholders["usesCleartextTraffic"] = "false"
-        applicationId = "com.ozgurceizle.app"
+        applicationId = if (sideBySide) "com.ozgurceizle.app.dev" else "com.ozgurceizle.app"
         minSdk = 24
         targetSdk = 37
         versionCode = tauriProperties.getProperty("tauri.android.versionCode", "1").toInt()
         versionName = tauriProperties.getProperty("tauri.android.versionName", "1.0")
+        if (sideBySide) {
+            resValue("string", "app_name", "Özgürce İzle Test")
+            resValue("string", "main_activity_title", "Özgürce İzle Test")
+        }
     }
     buildTypes {
         getByName("debug") {
@@ -83,6 +89,7 @@ android {
     }
     buildFeatures {
         buildConfig = true
+        resValues = true
     }
 }
 

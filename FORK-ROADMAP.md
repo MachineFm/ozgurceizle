@@ -1,0 +1,65 @@
+# Fork çalışma listesi
+
+Önce gerçek cihazlarda akıcılık ve güvenilir oynatma. Bir iş, ilgili kullanıcı akışı ve testler doğrulanmadan tamamlanmış sayılmaz. Her sürüm öncesinde Beko TV ve bir telefonda aynı performans kontrolü tekrarlanır; emülatör ölçümleri ayrı tutulur.
+
+## Uygulama sırası
+
+### Temel deneyim
+- [ ] 01 — TV ve telefon açılış, afiş, gezinme ve ilk görüntü ölçümü; performans iyileştirmesi.
+- [ ] 02 — TV kumandası: kart odağını geri yükle ve son aramalara erişim sağla.
+- [ ] 03 — TV okunabilirliği ve belirgin odak.
+- [ ] 04 — Telefonda daha kısa gezinme; geri dönünce arama ve kaydırma konumunu koru.
+- [ ] 05 — Yavaş bağlantıda son başarılı kataloğu göster.
+- [ ] 06 — Telefon veri tasarrufu (afiş ve video).
+
+### Oynatma
+- [ ] 07 — Oynatma hatasında aynı bölüm ve dakika ile başka kaynak dene.
+- [ ] 08 — Bağlantı gelince aynı konumdan devam et.
+- [ ] 09 — Önizlenebilir kaynak hata raporu.
+- [ ] 10 — TV ve telefonda ayrı kaynak sırası, gizleme ve sıfırlama.
+- [ ] 11 — Ekran okuyucuyla erişilebilir oynatıcı.
+- [ ] 12 — Oynatmadan önce varsa kaynak dil bilgisi.
+- [ ] 13 — Ses ve altyazı tercihlerini hatırla.
+- [ ] 14 — Altyazı gecikmesi ayarı.
+- [ ] 15 — Telefonda oynatıcı ekran kilidi.
+- [ ] 16 — Kumandada basılı tutarak hızlı sarma.
+- [ ] 17 — 10 saniye geri sar ve altyazıyı geçici aç.
+
+### Arama ve dizi takibi
+- [ ] 18 — Arama sonuçlarında aynı yapımı birleştir; farklı yapımları ayrı tut.
+- [ ] 19 — Türkçe karakter ve yazım hatası toleranslı arama.
+- [ ] 20 — Aramadan doğrudan bölüm açma.
+- [ ] 21 — Devam et listesini düzenleme ve izlendi işaretleme.
+- [ ] 22 — Takip edilen dizilerde yeni bölüm rozeti.
+- [ ] 23 — İzlenmeyen bölüm görsellerini ve özetlerini gizleme.
+- [ ] 24 — İptal edilebilir sonraki bölüm geri sayımı.
+- [ ] 25 — Uyku zamanlayıcısı; otomatik bölüm geçişine üstün gelir.
+- [ ] 26 — Doğrulanmış zaman bilgisiyle jenerik atlama.
+
+### Canlı TV
+- [ ] 27 — Son iki kanal arasında tek tuşla geçiş.
+- [ ] 28 — Favori kanal sıralama.
+- [ ] 29 — Yayın rehberinde Şimdi / Sırada.
+- [ ] 30 — Yayın rehberinden program hatırlatıcısı.
+- [ ] 31 — TV açılış ekranı seçimi.
+
+### Profiller ve cihazlar arası kullanım
+- [ ] 32 — Listeler, geçmiş ve tercihlerin yedekleme ve geri yüklemesi.
+- [ ] 33 — Ayrı izleyici profilleri.
+- [ ] 34 — Telefon ve TV arasında kaldığın yerden devam etme.
+- [ ] 35 — Telefondan seçilen içeriği eşleştirilmiş TV’de açma.
+- [ ] 36 — TV’de QR ile eşleşip telefondan arama yazma.
+- [ ] 37 — Desteklenen telefonlarda küçük pencerede oynatma (PiP).
+
+## Test günlüğü
+
+### İlk ölçüm — Beko Android TV
+
+- Android 11, 1920 × 1080; mevcut paket `com.ozgurceizle.app`, sürüm `1.12.0`, ABI `armeabi-v7a`. Telefona bağlı bir ADB cihazı görülmedi.
+- `adb shell am start -W -S -n com.ozgurceizle.app/.MainActivity`: `LaunchState: COLD`, `TotalTime` 1114 / 1131 / 479 ms (medyan 1114 ms). Bu Activity başlangıç ölçümüdür, katalog hazır süresi değildir; ilk UI dökümünde `Açılıyor…` görünüyordu.
+- Mevcut sürümde katalog ve kumandayla **Filmler** odağı görüldü. Yerel `PlayerActivity` açıldı; ilk video karesi doğrulanmadı.
+- ARMv7 debug APK derlendi. İmzası kurulu sürümle farklı; Android yerinde güncellemeyi reddetti. Mevcut uygulama kaldırılmadı veya verileri silinmedi. Ayrı paketle test için `CONTRIBUTING.md` adımlarını izle.
+- TV odak taramasında kart kutuları yön tuşu başına bir kez ölçülüyor; iç içe öğeler için tüm çiftler karşılaştırılmıyor. Telefon genişliğinde arama/katalog ızgarasının ilk kart limiti 60 yerine 30. Bunlar henüz cihazda ölçülmüş hız kazanımları değil.
+- Gerçek Tauri arka ucuyla 390 px dokunma simülasyonunda **The Mentalist** araması, filtre açma ve yatay taşma olmaması doğrulandı. Bu bir fiziksel telefon testi değildir.
+- Masaüstünde gerçek Tauri arka ucuyla TV simülasyonu: sekmeler kumanda tuşlarıyla geçildi; **The Mentalist** sonucunda uzun OK ile detay açıldı, geri dönüşte odak aynı karta geldi ve **Son aramalar** üzerinden arama yeniden çalıştı. Fiziksel TV doğrulaması bekliyor.
+- Sırada: ayrı paket kimliğini ve ABI'leri doğrula; Beko TV ve Android telefon emülatöründe açılış, katalog, arama ve ilk video karesini ayrı ölç. Telefon emülatörü açıldı (`sys.boot_completed=1`); yerel x86_64 APK derleniyor.

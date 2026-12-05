@@ -45,8 +45,9 @@ export function MediaGrid({items, isLoading, busyUrl, query, onOpen, onRetry, on
   const isPhone = useMediaQuery('(max-width: 560px)', false);
   const sizes = useCardSizes();
   const GRID_COLUMNS = {minWidth: sizes.gridMin, max: sizes.gridMax};
-  const [visibleLimit, setVisibleLimit] = useState(isPhone ? 60 : 180);
-  useEffect(() => setVisibleLimit(isPhone ? 60 : 180), [isPhone, items]);
+  const batchSize = isPhone ? 30 : 180;
+  const [visibleLimit, setVisibleLimit] = useState(batchSize);
+  useEffect(() => setVisibleLimit(batchSize), [batchSize, items]);
 
   if (isLoading && items.length === 0) {
     return (
@@ -99,9 +100,9 @@ export function MediaGrid({items, isLoading, busyUrl, query, onOpen, onRetry, on
       {visibleLimit < items.length && (
         <Center>
           <Button
-            label={`Daha fazla göster (${Math.min(isPhone ? 60 : 180, items.length - visibleLimit)}+)`}
+            label={`Daha fazla göster (${Math.min(batchSize, items.length - visibleLimit)}+)`}
             variant="secondary"
-            onClick={() => setVisibleLimit(limit => limit + (isPhone ? 60 : 180))}
+            onClick={() => setVisibleLimit(limit => limit + batchSize)}
           />
         </Center>
       )}

@@ -63,6 +63,7 @@ import {LiveTvRows} from './LiveTv';
 import {TransferDialog} from './TransferDialog';
 import {FeaturedHero} from './FeaturedHero';
 import {ProfileSwitcher} from './ProfileSwitcher';
+import {useRecentSearches} from './recentSearches';
 
 /** Listeler ve robotun seçkisi ana sayfada şerit; ayrı sekmeleri yok. */
 type View = 'home' | 'movie' | 'series' | 'anime' | 'live' | 'search';
@@ -249,7 +250,21 @@ export function TvApp() {
   const [pages, setPages] = useState<TvPage[]>([]);
   const topPage = pages[pages.length - 1] ?? null;
   const pushPage = (page: TvPage) => setPages(stack => [...stack, page].slice(-8));
-  const openItem = useCallback((item: MediaItem) => setPages([{kind: 'item', item}]), []);
+  const detailOpener = useRef<HTMLButtonElement | null>(null);
+  const openItem = useCallback((item: MediaItem) => {
+    const active = document.activeElement;
+    detailOpener.current = active instanceof HTMLButtonElement ? active : null;
+    setPages([{kind: 'item', item}]);
+  }, []);
+  useEffect(() => {
+    if (topPage || !detailOpener.current) return;
+    const opener = detailOpener.current;
+    const frame = requestAnimationFrame(() => {
+      detailOpener.current = null;
+      if (opener.isConnected) opener.focus({preventScroll: true, focusVisible: true} as FocusOptions);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [topPage]);
   const openTitle = (title: TmdbTitle) => {
     const match = matchCatalog(catalog, title);
     pushPage(match ? {kind: 'item', item: match} : {kind: 'title', ref: {id: title.id, type: title.type}, title: title.title});
@@ -260,6 +275,7 @@ export function TvApp() {
 
   const [view, setView] = useState<View>('home');
   const [query, setQuery] = useState('');
+  const recentSearches = useRecentSearches();
   const [focused, setFocusedNow] = useState<MediaItem | null>(null);
   // Kumanda her kartta durdukça bütün ekran yeniden çizilmesin: vitrin, imleç
   // durunca güncellenir (zayıf TV işlemcilerinde gezinme akıcı kalır).
@@ -472,6 +488,19 @@ export function TvApp() {
           hasClear
           isLoading={isSearching}
         />
+        {!query.trim() && recentSearches.length > 0 && (
+          <VStack gap={3}>
+            <Heading level={3}>Son aramalar</Heading>
+            <Grid columns={{minWidth: CARD_WIDTH, max: 4}} gap={3}>
+              {recentSearches.map(term => (
+                <Button key={term} label={term} size="lg" variant="secondary" onClick={() => {
+                  setQuery(term);
+                  void runSearch(term);
+                }} />
+              ))}
+            </Grid>
+          </VStack>
+        )}
         {!activeQuery ? (
           <Text color="secondary">Arama kutusunu kumandayla seç ve film veya dizinin adını yaz.</Text>
         ) : !isSearching && !error && results.length === 0 ? (
