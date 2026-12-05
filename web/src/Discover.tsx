@@ -350,7 +350,7 @@ export function Discover({robot, items, isLoading, busyUrl, onOpen, onPlay, onRe
     return top[todaySeed() % top.length] ?? top[0] ?? null;
   }, [catalogRails, items]);
 
-  if (isLoading || items.length === 0) {
+  if (items.length === 0) {
     return <MediaGrid items={items} isLoading={isLoading} busyUrl={busyUrl} query="" onOpen={onOpen} onRetry={onRetry} />;
   }
 

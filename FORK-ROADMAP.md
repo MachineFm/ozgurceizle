@@ -65,4 +65,6 @@
 - Test paketi `com.ozgurceizle.app.dev` doğrulandı. İki mimarili debug APK 560 MB ve Beko'da 479 MB boş alan vardı (`INSTALL_FAILED_INSUFFICIENT_STORAGE`). Kullanıcı verisi silinmeden daha küçük bir ARMv7 test paketi hazırlanıyor.
 - 390 px Tauri dokunma simülasyonunda üst çubukta **Ana sayfa**, **Ara**, **Listelerim** göründü; detay akışından sonra arama metni korundu. Kaydırma konumu ve fiziksel telefon doğrulaması bekliyor.
 - Android 14 x86_64 telefon emülatöründe test paketi kuruldu. İlk iki `am start -W` denemesi zaman aşımına uğradı; üçüncüsü 5010 ms sürdü. Android daha sonra MainActivity odak olayında 5004 ms bekleyerek ANR bildirdi. Bu sonuç fiziksel telefon performansı olarak yorumlanmamalı; daha küçük yapı ile yeniden dene.
-- Sırada: küçük paketi Beko'ya kur, katalog/arama ve ilk kareyi ölç; telefondaki ANR'yi yerel başlangıç ve WebView izleriyle ayır.
+- Tek mimarili 268 MB ARMv7 test paketi Beko'ya kuruldu; asıl uygulama da kurulu kaldı. Activity soğuk açılışı 9618 / 3207 / 4521 ms (medyan 4521 ms); sonraki deneme 2924 ms. Ayrı paket ve debug yapı nedeniyle bunlar doğrudan sürüm performansı karşılaştırması değildir. WebView'de gerçek Tauri, TV düzeni, 96 kart ve 12 yüklenmiş görsel görüldü.
+- Gerçek katalogla Tauri yeniden yükleme testinde kayıtlı kartlar yeni katalog yazımından 339 ms önce göründü (tek masaüstü denemesi, cihaz performans iddiası değil). Kayıtlı yerel proxy adresleri bir sonraki oturumda kullanılmıyor.
+- Sırada: Beko'da kumanda, arama ve ilk kareyi ölç; telefondaki ANR'yi yerel başlangıç ve WebView izleriyle ayır.

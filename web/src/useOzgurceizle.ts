@@ -56,10 +56,12 @@ export interface PickerState {
 export function useOzgurceizle() {
   const showToast = useToast();
 
+  const [initialCache] = useState(cachedCatalog);
   const [providers, setProviders] = useState<ProviderInfo[]>([]);
-  const [catalog, setCatalog] = useState<MediaItem[]>([]);
+  const [catalog, setCatalog] = useState<MediaItem[]>(() => initialCache?.items ?? []);
   const [results, setResults] = useState<MediaItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [hasFreshCatalog, setHasFreshCatalog] = useState(false);
   const [isSearching, setIsSearching] = useState(false);
   const [catalogError, setCatalogError] = useState<string | null>(null);
   const [searchError, setSearchError] = useState<string | null>(null);
@@ -83,6 +85,7 @@ export function useOzgurceizle() {
     const cache = cachedCatalog();
     if (!cache) return false;
     setCatalog(cache.items);
+    setHasFreshCatalog(false);
     setOfflineSince(cache.savedAt);
     setStatus('Çevrimdışı: son kaydedilen liste');
     return true;
@@ -98,6 +101,7 @@ export function useOzgurceizle() {
       if (id !== catalogRequestId.current) return;
       if (list.length === 0 && showOfflineCatalog()) return;
       setCatalog(list);
+      setHasFreshCatalog(list.length > 0);
       setOfflineSince(null);
       saveCatalog(list);
       setStatus(`${list.length} içerik hazır`);
@@ -157,7 +161,7 @@ export function useOzgurceizle() {
 
   // Series tracking: once the catalog is in, check followed series for new
   // episodes in the background, then again every hour (each series at most every 6 h).
-  const catalogReady = catalog.length > 0;
+  const catalogReady = hasFreshCatalog;
   // Genres, cast and plots: read from the titles' pages in the background.
   useEffect(() => {
     if (!catalogReady) return undefined;
@@ -514,8 +518,8 @@ export function useOzgurceizle() {
     [results, hiddenProviders, ageVersion, metaVersionForAge],
   );
   useEffect(() => {
-    if (catalog.length > 0) void crawlCertifications(catalog);
-  }, [catalog]);
+    if (hasFreshCatalog) void crawlCertifications(catalog);
+  }, [catalog, hasFreshCatalog]);
 
   return {
     providers,
