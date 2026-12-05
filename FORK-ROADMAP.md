@@ -62,4 +62,6 @@
 - TV odak taramasında kart kutuları yön tuşu başına bir kez ölçülüyor; iç içe öğeler için tüm çiftler karşılaştırılmıyor. Telefon genişliğinde arama/katalog ızgarasının ilk kart limiti 60 yerine 30. Bunlar henüz cihazda ölçülmüş hız kazanımları değil.
 - Gerçek Tauri arka ucuyla 390 px dokunma simülasyonunda **The Mentalist** araması, filtre açma ve yatay taşma olmaması doğrulandı. Bu bir fiziksel telefon testi değildir.
 - Masaüstünde gerçek Tauri arka ucuyla TV simülasyonu: sekmeler kumanda tuşlarıyla geçildi; **The Mentalist** sonucunda uzun OK ile detay açıldı, geri dönüşte odak aynı karta geldi ve **Son aramalar** üzerinden arama yeniden çalıştı. Fiziksel TV doğrulaması bekliyor.
-- Sırada: ayrı paket kimliğini ve ABI'leri doğrula; Beko TV ve Android telefon emülatöründe açılış, katalog, arama ve ilk video karesini ayrı ölç. Telefon emülatörü açıldı (`sys.boot_completed=1`); yerel x86_64 APK derleniyor.
+- Test paketi `com.ozgurceizle.app.dev` doğrulandı. İki mimarili debug APK 560 MB ve Beko'da 479 MB boş alan vardı (`INSTALL_FAILED_INSUFFICIENT_STORAGE`). Kullanıcı verisi silinmeden daha küçük bir ARMv7 test paketi hazırlanıyor.
+- 390 px Tauri dokunma simülasyonunda üst çubukta **Ana sayfa**, **Ara**, **Listelerim** göründü; detay akışından sonra arama metni korundu. Kaydırma konumu ve fiziksel telefon doğrulaması bekliyor.
+- Sırada: küçük paketi Beko'ya kur, katalog/arama ve ilk kareyi ölç; x86_64 telefon emülatörünü ayrı kaydet.

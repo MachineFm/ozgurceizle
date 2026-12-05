@@ -61,9 +61,10 @@ android {
         getByName("debug") {
             manifestPlaceholders["usesCleartextTraffic"] = "true"
             isDebuggable = true
-            isJniDebuggable = true
+            // Keep normal debug symbols; the side-by-side APK must fit older TVs.
+            isJniDebuggable = !sideBySide
             isMinifyEnabled = false
-            packaging {
+            if (!sideBySide) packaging {
                 jniLibs.keepDebugSymbols.add("*/arm64-v8a/*.so")
                 jniLibs.keepDebugSymbols.add("*/armeabi-v7a/*.so")
                 jniLibs.keepDebugSymbols.add("*/x86/*.so")

@@ -832,6 +832,23 @@ export function App() {
           endContent={
             <HStack gap={1} vAlign="center">
               {usesMobileNav && (
+                <IconButton label={t('nav.home')} variant="ghost" icon={<Icon icon={House} />} onClick={() => goTo('discover')} />
+              )}
+              {usesMobileNav && (
+                <DropdownMenu
+                  button={{
+                    label: t('nav.lists'),
+                    'aria-label': t('nav.lists'),
+                    variant: activeList && !isSearchView ? 'secondary' : 'ghost',
+                    isIconOnly: true,
+                    icon: <Icon icon={ListBullets} />,
+                  }}
+                  hasChevron={false}
+                  menuWidth={240}
+                  items={listMenuItems}
+                />
+              )}
+              {usesMobileNav && (
                 <IconButton
                   label={t('search.label')}
                   variant="ghost"

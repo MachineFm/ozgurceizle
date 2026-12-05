@@ -31,6 +31,7 @@ dist/
 *.jks
 *.keystore
 keystore.properties
+src-tauri/gen/android/**/.kotlin/
 site/dist/
 
 # Yerel anahtarlar (ör. VITE_TMDB_API_KEY)

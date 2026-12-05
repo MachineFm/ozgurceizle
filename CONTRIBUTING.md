@@ -57,6 +57,8 @@ Remove-Item Env:OZGURCEIZLE_SIDE_BY_SIDE
 
 Kurulumdan önce `aapt dump badging <apk>` çıktısında `com.ozgurceizle.app.dev` ve TV'nin ABI'sini doğrula. Bu paket ayrı uygulama verisi kullanır; mevcut kurulumun ayarlarını taşımaz. x86_64 telefon emülatörü için `--target x86_64` kullan. Normal sürüm için bu ortam değişkenini ayarlama.
 
+Performans karşılaştırmalarında aynı cihaz, ağ ve içerikle üç tekrar yapıp medyanı kaydet. `adb shell am start -W -S -n com.ozgurceizle.app.dev/com.ozgurceizle.app.MainActivity` çıktısındaki `TotalTime` Activity açılışıdır; ilk katalog kartını ve ilk video karesini ayrı ölç. İlk kurulum ile önbellek doluyken açılışı birbirine karıştırma. Emülatör ve tarayıcı sonuçlarını fiziksel cihaz sonuçlarından ayrı yaz.
+
 ## PR göndermeden önce
 
 ```sh
