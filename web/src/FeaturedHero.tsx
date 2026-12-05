@@ -43,6 +43,13 @@ export function FeaturedHero({
   const [failed, setFailed] = useState<{backdrop?: string | null; logo?: string | null}>({});
   const backdrop = art?.backdrop && failed.backdrop !== art.backdrop ? art.backdrop : null;
   const logo = art?.logo && failed.logo !== art.logo ? art.logo : null;
+  const [failedPoster, setFailedPoster] = useState<{itemUrl: string; url: string} | null>(null);
+  const poster = !backdrop && item.poster && !(failedPoster?.itemUrl === item.url && failedPoster.url === item.poster)
+    ? item.poster
+    : null;
+  const posterImage = poster && (
+    <img key={poster} src={poster} alt="" decoding="async" onError={() => setFailedPoster({itemUrl: item.url, url: poster})} />
+  );
   const isDarkLogo = useIsDarkLogo(logo);
   const listIds = useListIdsFor(item);
   const history = useHistoryEntry(item);
@@ -77,16 +84,12 @@ export function FeaturedHero({
           onError={() => setFailed(f => ({...f, backdrop}))}
         />
       ) : (
-        item.poster && <div className={styles.backdrop} style={{backgroundImage: `url("${item.poster}")`}} />
+        poster && <StackItem className={styles.backdrop} style={{backgroundImage: `url("${poster}")`}} />
       )}
       <div className={styles.shade} />
       {isCompact ? (
         <VStack gap={3} padding={4} className={styles.mobileBody}>
-          {item.poster && !backdrop && (
-            <div className={styles.posterMobile}>
-              <img src={item.poster} alt={item.title} />
-            </div>
-          )}
+          {posterImage && <StackItem className={styles.posterMobile}>{posterImage}</StackItem>}
           <VStack gap={2}>
             {logo ? (
               <img
@@ -170,11 +173,7 @@ export function FeaturedHero({
         </VStack>
       ) : (
         <HStack gap={variant === 'tv' ? 6 : 8} vAlign={backdrop ? 'end' : 'center'} padding={variant === 'tv' ? 4 : 8}>
-          {item.poster && !backdrop && (
-            <div className={styles.poster}>
-              <img src={item.poster} alt={item.title} />
-            </div>
-          )}
+          {posterImage && <StackItem className={styles.poster}>{posterImage}</StackItem>}
           <StackItem size="fill">
             <VStack gap={variant === 'tv' ? 2 : 4}>
               {logo ? (

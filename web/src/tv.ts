@@ -48,6 +48,7 @@ export let remoteNavigated = false;
 const ua = navigator.userAgent;
 export const isTv =
   isAndroid && (/OzgurceizleTV/.test(ua) || (!/OzgurceizleMobile/.test(ua) && !/Mobile/i.test(ua)));
+export const usesTvLayout = isTv || new URLSearchParams(window.location.search).has('tv');
 
 /**
  * Astryx cards (ClickableCard) focus a visually hidden 1×1 button; the card
@@ -61,6 +62,7 @@ function rectFor(el: Element): DOMRect {
 }
 
 function isVisible(el: Element): boolean {
+  if (el.closest('[inert], [aria-hidden="true"], [data-visible="false"]')) return false;
   const r = rectFor(el);
   if (r.width < 2 || r.height < 2) return false;
   const style = getComputedStyle(el);
@@ -71,15 +73,13 @@ function isVisible(el: Element): boolean {
 function activeScope(): ParentNode {
   const menus = [...document.querySelectorAll('[role="menu"], [role="listbox"]')].filter(isVisible);
   if (menus.length) return menus[menus.length - 1];
-  const dialogs = [...document.querySelectorAll('dialog[open]')];
+  const dialogs = [...document.querySelectorAll('dialog[open], [role="dialog"]:not(dialog)')].filter(isVisible);
   if (dialogs.length) return dialogs[dialogs.length - 1];
   return document;
 }
 
 function candidates(scope: ParentNode): HTMLElement[] {
-  const all = [...scope.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(
-    el => isVisible(el) && !el.closest('[inert], [aria-hidden="true"]'),
-  );
+  const all = [...scope.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(isVisible);
   // Scroll regions (e.g. a Carousel) are focusable too; land on their items instead.
   return all.filter(el => !all.some(other => other !== el && el.contains(other)));
 }
@@ -207,8 +207,8 @@ export function installTvNavigation(): () => void {
 
     if (playerOpen && !onControl) {
       // In the player, left/right seek. Down (TV) brings up the control bar.
-      if (!isTv || dir !== 'down') return;
-    } else if (!isTv && !onControl) {
+      if (!usesTvLayout || dir !== 'down') return;
+    } else if (!usesTvLayout && !onControl) {
       // On desktop, arrows only navigate once a control already has focus.
       return;
     }
@@ -217,7 +217,7 @@ export function installTvNavigation(): () => void {
     if (moved) remoteNavigated = true;
     // On TV, also swallow arrows that lead nowhere (top row, last card):
     // otherwise the WebView's own D-pad navigation jumps somewhere unexpected.
-    if (moved || (isTv && !playerOpen)) {
+    if (moved || (usesTvLayout && !playerOpen)) {
       e.preventDefault();
       e.stopImmediatePropagation();
     }

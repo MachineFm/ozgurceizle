@@ -244,7 +244,7 @@ function TvGrid({
  */
 export function TvApp() {
   const zs = useOzgurceizle();
-  const {catalog, results, isLoading, isSearching, error, activeQuery, busyUrl, playDirect} = zs;
+  const {catalog, results, isLoading, isSearching, error, activeQuery, busyUrl, playDirect, runSearch, clearSearch} = zs;
   // OK basılı tutulunca: içerik sayfası (arka plan, "Devam et", bölümler, oyuncular).
   const [pages, setPages] = useState<TvPage[]>([]);
   const topPage = pages[pages.length - 1] ?? null;
@@ -389,9 +389,9 @@ export function TvApp() {
   // Search as the user types on the TV keyboard.
   useEffect(() => {
     if (view !== 'search' || query.trim() === activeQuery) return;
-    const t = window.setTimeout(() => void zs.runSearch(query), SEARCH_DEBOUNCE_MS);
+    const t = window.setTimeout(() => void runSearch(query), SEARCH_DEBOUNCE_MS);
     return () => window.clearTimeout(t);
-  }, [view, query, activeQuery, zs]);
+  }, [view, query, activeQuery, runSearch]);
 
   const heroItem =
     focused ??
@@ -409,12 +409,16 @@ export function TvApp() {
   const changeView = (next: string) => {
     setView(next as View);
     setFocused(null);
+    if (next !== 'search') {
+      setQuery('');
+      clearSearch();
+    }
   };
 
-  const showHero = view !== 'live' && !(view === 'search' && results.length === 0);
+  const showHero = view !== 'live' && view !== 'search';
 
   let body;
-  if (isLoading && catalog.length === 0) {
+  if (isLoading && catalog.length === 0 && view !== 'search' && view !== 'live') {
     body = (
       <Center padding={10}>
         <Spinner size="xl" label="İçerikler 12 kaynaktan toplanıyor…" />
@@ -458,17 +462,23 @@ export function TvApp() {
           size="lg"
           placeholder="Film veya dizi adı yaz…"
           value={query}
-          onChange={setQuery}
-          onEnter={() => void zs.runSearch(query)}
+          onChange={value => {
+            setQuery(value);
+            if (!value.trim()) clearSearch();
+          }}
+          onEnter={() => void runSearch(query)}
+          enterKeyHint="search"
           startIcon="search"
           hasClear
           isLoading={isSearching}
         />
-        {activeQuery && !isSearching && results.length === 0 ? (
+        {!activeQuery ? (
+          <Text color="secondary">Arama kutusunu kumandayla seç ve film veya dizinin adını yaz.</Text>
+        ) : !isSearching && !error && results.length === 0 ? (
           <EmptyState
             icon={<Icon icon={MagnifyingGlass} size="lg" />}
             title="Sonuç bulunamadı"
-            description={`“${activeQuery}” için hiçbir kaynakta eşleşme yok.`}
+            description={`“${activeQuery}” için hiçbir kaynakta eşleşme yok. Başlığı kısaltarak tekrar dene.`}
           />
         ) : (
           <TvGrid items={results} busyUrl={busyUrl} onOpen={play} onFocusItem={setFocused} />
@@ -493,6 +503,7 @@ export function TvApp() {
                     <Tab value="series" label="Diziler" icon={<Icon icon={Television} />} />
                     <Tab value="anime" label="Anime" icon={<Icon icon={Sparkle} />} />
                     <Tab value="live" label="Canlı TV" icon={<Icon icon={Broadcast} />} />
+                    <Tab value="search" label="Ara" icon={<Icon icon={MagnifyingGlass} />} />
                   </TabList>
                 </StackItem>
                 <Button

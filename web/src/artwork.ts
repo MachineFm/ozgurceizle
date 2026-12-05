@@ -495,23 +495,19 @@ function toArtwork(entry: CacheEntry | null | undefined, size: 'card' | 'hero'):
 export function useArtwork(item: MediaItem | null, isEnabled = true, size: 'card' | 'hero' = 'card'): Artwork | null {
   const key = useTmdbKey();
   const version = useMatchVersion();
-  const [entry, setEntry] = useState<CacheEntry | null | undefined>(() => (item ? cached(item) : undefined));
+  const [resolved, setResolved] = useState<{item: MediaItem; version: number; entry: CacheEntry | null}>();
   useEffect(() => {
-    if (!item) {
-      setEntry(undefined);
-      return;
-    }
-    const known = cached(item);
-    setEntry(known);
-    if (known || !isEnabled || !key) return;
+    if (!item || cached(item) || !isEnabled || !key) return;
     let isCurrent = true;
-    void resolve(item).then(found => {
-      if (isCurrent) setEntry(found);
+    void resolve(item).then(entry => {
+      if (isCurrent) setResolved({item, version, entry});
     });
     return () => {
       isCurrent = false;
     };
   }, [item, isEnabled, key, version]);
+  if (!item) return null;
+  const entry = cached(item) ?? (resolved?.item === item && resolved.version === version ? resolved.entry : undefined);
   return toArtwork(entry, size);
 }
 

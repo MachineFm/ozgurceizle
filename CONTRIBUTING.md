@@ -38,6 +38,13 @@ sayfasında görünür.
 7. PR'da otomatik kontroller (`CI`) çalışır. Yeşil olunca proje sahibi inceler, gerekirse yorum
    yazar, sonra birleştirir. Sürüm çıkarmak proje sahibinin işidir; senin bir şey yapmana gerek yok.
 
+## Arayüzü gerçek katalogla deneme
+
+- `npm run tauri:dev` uygulamayı gerçek Rust arka ucuyla açar. Pencere açıkken arayüz değişiklikleri otomatik yansır. İlk derleme bağımlılıkları indirdiği için daha uzun sürer.
+- `npm run dev` adresini doğrudan tarayıcıda açarsan örnek katalog görünür. Bunu yerleşim kontrolü için kullan; kaynak, afiş ve oynatma doğrulamasını Tauri penceresinde yap.
+- Telefonda Android uygulaması için `npm run tauri -- android dev` kullan. Android TV'de veya emülatörde kumandayla sekmeler arasında dolaş, **Ara** sekmesinden bir başlık ara ve geri dön. Tarayıcıdaki `?tv` TV yerleşimini gösterir ama gerçek kumanda ve oynatma testinin yerini tutmaz.
+- PR öncesi masaüstünde aramayı ve filtreleri, telefonda dar ekranda menüyü, TV'de kumandayla odağı ayrı ayrı kontrol et.
+
 ## PR göndermeden önce
 
 ```sh

@@ -25,7 +25,9 @@ import {
   ArrowsLeftRight,
   CalendarBlank,
   DeviceMobile,
+  DotsThree,
   DownloadSimple,
+  FunnelSimple,
   UploadSimple,
   MagicWand,
   Screencast,
@@ -199,6 +201,7 @@ export function App() {
   const t = useT();
   const isNarrow = useMediaQuery(NARROW_QUERY, false);
   const isPhone = useMediaQuery(PHONE_QUERY, false);
+  const usesMobileNav = useMediaQuery('(max-width: 767.98px)', false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
   const [isTmdbOpen, setIsTmdbOpen] = useState(false);
@@ -212,6 +215,7 @@ export function App() {
   } = zs;
 
   const [section, setSection] = useState<Section>('discover');
+  const [areFiltersOpen, setAreFiltersOpen] = useState(false);
   const [providerFilter, setProviderFilter] = useState('all');
   const [yearFilter, setYearFilter] = useState('all');
   const [ratingFilter, setRatingFilter] = useState('0');
@@ -241,14 +245,26 @@ export function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [languageFilter, langVersion],
   );
-  const hasFilters =
-    yearFilter !== 'all' ||
-    ratingFilter !== '0' ||
-    multiOnly ||
-    genreFilter !== 'all' ||
-    originFilter !== 'all' ||
-    durationFilter !== 'all' ||
-    languageFilter !== 'all';
+  const filterCount = [
+    providerFilter !== 'all',
+    yearFilter !== 'all',
+    ratingFilter !== '0',
+    multiOnly,
+    genreFilter !== 'all',
+    originFilter !== 'all',
+    durationFilter !== 'all',
+    languageFilter !== 'all',
+  ].filter(Boolean).length;
+  const resetFilters = () => {
+    setProviderFilter('all');
+    setYearFilter('all');
+    setRatingFilter('0');
+    setMultiOnly(false);
+    setGenreFilter('all');
+    setDurationFilter('all');
+    setOriginFilter('all');
+    setLanguageFilter('all');
+  };
   const byFilters = useCallback(
     (item: MediaItem) => {
       const year = yearOf(item);
@@ -415,18 +431,26 @@ export function App() {
       }
       if (e.key === '/' && !typing) {
         e.preventDefault();
-        setIsSearchOpen(true);
-        window.setTimeout(() => searchBox.current?.querySelector('input')?.focus(), 0);
+        if (usesMobileNav) {
+          setIsSearchOpen(true);
+        } else {
+          setIsSearchOpen(true);
+          window.setTimeout(() => searchBox.current?.querySelector('input')?.focus(), 0);
+        }
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [player, series]);
+  }, [player, series, usesMobileNav]);
 
   const goTo = (next: Section) => {
     setSection(next);
+    setIsSearchOpen(false);
     setQuery('');
     clearSearch();
+    resetFilters();
+    setSortOrder('default');
+    setAreFiltersOpen(false);
   };
 
   // Sites search descriptions too, so a result may not carry the query in its
@@ -460,7 +484,9 @@ export function App() {
     setQuery('');
     clearSearch();
     setSection('all');
+    resetFilters();
     setGenreFilter(genre);
+    setAreFiltersOpen(true);
   };
   const people = usePeopleSearch(activeQuery);
 
@@ -473,7 +499,7 @@ export function App() {
     movie: t('nav.movies'),
     series: t('nav.series'),
     anime: 'Anime',
-    docs: 'Belgesel & NASA',
+    docs: t('nav.documentaries'),
     live: t('nav.live'),
   };
   const heading = isSearchView
@@ -508,6 +534,7 @@ export function App() {
     const selected = section === target && !isSearchView;
     return (
       <SideNavItem
+        key={target}
         label={label}
         icon={<Icon icon={icon} />}
         isSelected={selected}
@@ -519,6 +546,11 @@ export function App() {
       />
     );
   };
+  const moreSections = [
+    {target: 'anime', label: 'Anime', icon: Sparkle},
+    {target: 'docs', label: t('nav.documentaries'), icon: Planet},
+    {target: 'all', label: t('nav.allTitles'), icon: SquaresFour},
+  ] as const;
   const listMenuItems: DropdownMenuOption[] = [
     ...lists.map(list => ({
       id: list.id,
@@ -533,12 +565,25 @@ export function App() {
   const settingsItems: DropdownMenuOption[] = [
     {id: 'settings', label: t('action.settings'), icon: <Icon icon={GearSix} />, onClick: () => setIsSettingsOpen(true)},
     {id: 'shortcuts', label: t('action.shortcuts'), icon: <Icon icon={Keyboard} />, endContent: '?', onClick: () => setIsShortcutsOpen(true)},
-    {id: 'wizard', label: t('action.wizard'), icon: <Icon icon={MagicWand} />, onClick: () => setIsWizardOpen(true)},
+    ...(catalog.length > 0 ? [
+      {id: 'wizard', label: t('action.wizard'), icon: <Icon icon={MagicWand} />, onClick: () => {
+        setIsSettingsOpen(false);
+        setIsWizardOpen(true);
+      }},
+      {id: 'random', label: t('action.random'), icon: <Icon icon={Shuffle} />, onClick: () => {
+        setIsSettingsOpen(false);
+        setIsRandomOpen(true);
+      }},
+    ] : []),
     {id: 'calendar', label: t('action.calendar'), icon: <Icon icon={CalendarBlank} />, onClick: () => setIsCalendarOpen(true)},
     {id: 'stats', label: t('action.stats'), icon: <Icon icon={ChartBar} />, onClick: () => setIsStatsOpen(true)},
     {id: 'transfer', label: t('action.transfer'), icon: <Icon icon={ArrowsLeftRight} />, onClick: () => setIsTransferOpen(true)},
     {id: 'import', label: t('action.import'), icon: <Icon icon={UploadSimple} />, onClick: () => setIsImportOpen(true)},
     {id: 'downloads', label: 'İndirilenler', icon: <Icon icon={DownloadSimple} />, onClick: () => setIsDownloadsOpen(true)},
+    {id: 'party', label: 'Birlikte İzle', icon: <Icon icon={UsersThree} />, onClick: () => {
+      setIsSettingsOpen(false);
+      setIsPartyOpen(true);
+    }},
     {
       id: 'remote',
       label: 'Telefon Kumandası / Birlikte İzle (LAN)',
@@ -622,10 +667,10 @@ export function App() {
                 {mobileNavItem('discover', t('nav.home'), House)}
                 {mobileNavItem('series', t('nav.series'), Television)}
                 {mobileNavItem('movie', t('nav.movies'), FilmSlate)}
-                {mobileNavItem('anime', 'Anime', Sparkle)}
-                {mobileNavItem('docs', 'Belgesel & NASA', Planet)}
                 {mobileNavItem('live', t('nav.live'), Broadcast)}
-                {mobileNavItem('all', t('nav.all'), SquaresFour)}
+              </SideNavSection>
+              <SideNavSection title={t('nav.more')}>
+                {moreSections.map(({target, label, icon}) => mobileNavItem(target, label, icon))}
               </SideNavSection>
               <Divider />
               <SideNavSection title={t('nav.lists')}>
@@ -715,7 +760,7 @@ export function App() {
           }
           centerContent={
             <HStack gap={1} vAlign="center">
-              {isSearchVisible ? (
+              {!usesMobileNav && (!isNarrow || isSearchVisible ? (
                 <StackItem ref={searchBox}>
                   <TextInput
                     label={t('search.label')}
@@ -725,7 +770,11 @@ export function App() {
                     value={query}
                     onChange={setQuery}
                     onEnter={() => void runSearch(query)}
-                    onBlur={() => query.length === 0 && setIsSearchOpen(false)}
+                    onFocus={() => setIsSearchOpen(true)}
+                    onKeyDown={event => {
+                      if (event.key === 'Escape') setIsSearchOpen(false);
+                    }}
+                    enterKeyHint="search"
                     startIcon="search"
                     hasClear
                     width={isPhone ? 140 : isNarrow ? 180 : 260}
@@ -743,60 +792,70 @@ export function App() {
                     window.setTimeout(() => searchBox.current?.querySelector('input')?.focus(), 0);
                   }}
                 />
+              ))}
+              {!usesMobileNav && navItem('discover', t('nav.home'), House)}
+              {!usesMobileNav && navItem('series', t('nav.series'), Television)}
+              {!usesMobileNav && navItem('movie', t('nav.movies'), FilmSlate)}
+              {!usesMobileNav && navItem('live', t('nav.live'), Broadcast)}
+              {!usesMobileNav && (
+                <DropdownMenu
+                  button={{
+                    label: t('nav.more'),
+                    variant: !isSearchView && moreSections.some(item => item.target === section) ? 'secondary' : 'ghost',
+                    isIconOnly: isNarrow,
+                    icon: isNarrow ? <Icon icon={DotsThree} /> : undefined,
+                  }}
+                  hasChevron={!isNarrow}
+                  items={moreSections.map(({target, label, icon}) => ({
+                    id: target,
+                    label,
+                    icon: <Icon icon={icon} />,
+                    onClick: () => goTo(target),
+                  }))}
+                />
               )}
-              {!isPhone && navItem('discover', t('nav.home'), House)}
-              {!isPhone && navItem('series', t('nav.series'), Television)}
-              {!isPhone && navItem('movie', t('nav.movies'), FilmSlate)}
-              {!isPhone && navItem('anime', 'Anime', Sparkle)}
-              {!isPhone && navItem('docs', 'Belgesel & NASA', Planet)}
-              {!isPhone && navItem('live', t('nav.live'), Broadcast)}
-              {!isNarrow && !isPhone && navItem('all', t('nav.all'), SquaresFour)}
-              <DropdownMenu
-                button={{
-                  label: t('nav.lists'),
-                  variant: activeList && !isSearchView ? 'secondary' : 'ghost',
-                  isIconOnly: isNarrow,
-                  icon: isNarrow ? <Icon icon={ListBullets} /> : undefined,
-                }}
-                hasChevron={!isNarrow}
-                menuWidth={240}
-                items={listMenuItems}
-              />
+              {!usesMobileNav && (
+                <DropdownMenu
+                  button={{
+                    label: t('nav.lists'),
+                    variant: activeList && !isSearchView ? 'secondary' : 'ghost',
+                    isIconOnly: isNarrow,
+                    icon: isNarrow ? <Icon icon={ListBullets} /> : undefined,
+                  }}
+                  hasChevron={!isNarrow}
+                  menuWidth={240}
+                  items={listMenuItems}
+                />
+              )}
             </HStack>
           }
           endContent={
             <HStack gap={1} vAlign="center">
-              {!isPhone && (
+              {usesMobileNav && (
                 <IconButton
-                  label={t('action.wizard')}
-                  aria-label={t('action.wizard')}
-                  tooltip={t('action.wizardTooltip')}
+                  label={t('search.label')}
                   variant="ghost"
-                  icon={<Icon icon={MagicWand} />}
-                  isDisabled={catalog.length === 0}
-                  onClick={() => setIsWizardOpen(true)}
+                  icon={<Icon icon={MagnifyingGlass} />}
+                  aria-expanded={isSearchVisible}
+                  onClick={() => {
+                    if (isSearchVisible) {
+                      setQuery('');
+                      clearSearch();
+                    }
+                    setIsSearchOpen(!isSearchVisible);
+                  }}
                 />
               )}
-              {!isPhone && (
-                <IconButton
-                  label={t('action.random')}
-                  aria-label={t('action.random')}
-                  tooltip={t('action.randomTooltip')}
-                  variant="ghost"
-                  icon={<Icon icon={Shuffle} />}
-                  isLoading={zs.isRandomLoading}
-                  isDisabled={catalog.length === 0}
-                  onClick={() => setIsRandomOpen(true)}
+              {party.status === 'connected' && (
+                <Button
+                  label={party.peerName || 'Birlikte İzle'}
+                  tooltip="Birlikte İzle"
+                  variant="primary"
+                  isIconOnly={isNarrow}
+                  icon={<Icon icon={UsersThree} />}
+                  onClick={() => setIsPartyOpen(true)}
                 />
               )}
-              <Button
-                label={party.status === 'connected' ? party.peerName || 'Birlikte İzle' : 'Birlikte İzle'}
-                tooltip="Birlikte İzle (sunucusuz, cihazdan cihaza)"
-                variant={party.status === 'connected' ? 'primary' : 'ghost'}
-                isIconOnly={party.status !== 'connected'}
-                icon={<Icon icon={UsersThree} />}
-                onClick={() => setIsPartyOpen(true)}
-              />
               <Button
                 label={t('action.settings')}
                 tooltip={t('action.settings')}
@@ -812,6 +871,24 @@ export function App() {
       }>
       <VStack gap={6}>
         <CastBar />
+        {usesMobileNav && (isSearchOpen || query.length > 0) && (
+          <TextInput
+            label={t('search.label')}
+            isLabelHidden
+            type="search"
+            placeholder={t('search.placeholder')}
+            value={query}
+            onChange={value => {
+              setQuery(value);
+              if (!value.trim()) clearSearch();
+            }}
+            onEnter={() => void runSearch(query)}
+            enterKeyHint="search"
+            startIcon="search"
+            hasClear
+            width="100%"
+          />
+        )}
         {isSearchOpen && query.length === 0 && recentSearches.length > 0 && (
           <HStack gap={2} wrap="wrap" vAlign="center">
             <Text type="supporting" color="secondary">
@@ -887,22 +964,30 @@ export function App() {
                   ]}
                 />
               )}
-              {!showLive && (
+              {!showLive && !showList && (
+                <Button
+                  label={filterCount ? `${t('action.filters')} (${filterCount})` : t('action.filters')}
+                  variant={areFiltersOpen || filterCount > 0 ? 'secondary' : 'ghost'}
+                  icon={<Icon icon={FunnelSimple} />}
+                  aria-expanded={areFiltersOpen}
+                  onClick={() => setAreFiltersOpen(open => !open)}
+                />
+              )}
+              {!showLive && !showList && filterCount > 0 && (
+                <Button label={t('action.clearFilters')} variant="ghost" size="sm" onClick={resetFilters} />
+              )}
+            </HStack>
+            {!showLive && !showList && areFiltersOpen && (
+              <HStack gap={3} vAlign="center" wrap="wrap">
                 <Selector
                   label="Kaynak"
-                  isLabelHidden
                   width={220}
                   options={providerOptions}
                   value={providerFilter}
                   onChange={v => setProviderFilter(v ?? 'all')}
                 />
-              )}
-            </HStack>
-            {!showLive && !showList && (
-              <HStack gap={3} vAlign="center" wrap="wrap">
                 <Selector
                   label="Yıl"
-                  isLabelHidden
                   width={190}
                   options={YEAR_FILTERS}
                   value={yearFilter}
@@ -910,7 +995,6 @@ export function App() {
                 />
                 <Selector
                   label="Tür"
-                  isLabelHidden
                   width={170}
                   options={[{value: 'all', label: 'Her tür'}, ...GENRES.map(g => ({value: g, label: g}))]}
                   value={genreFilter}
@@ -918,7 +1002,6 @@ export function App() {
                 />
                 <Selector
                   label="Yapım"
-                  isLabelHidden
                   width={150}
                   options={[
                     {value: 'all', label: 'Yerli ve yabancı'},
@@ -930,7 +1013,6 @@ export function App() {
                 />
                 <Selector
                   label="Orijinal dil"
-                  isLabelHidden
                   width={150}
                   options={LANGUAGE_FILTERS}
                   value={languageFilter}
@@ -938,7 +1020,6 @@ export function App() {
                 />
                 <Selector
                   label="Süre"
-                  isLabelHidden
                   width={160}
                   options={DURATION_FILTERS}
                   value={durationFilter}
@@ -946,7 +1027,6 @@ export function App() {
                 />
                 <Selector
                   label="IMDb puanı"
-                  isLabelHidden
                   width={150}
                   options={RATING_FILTERS}
                   value={ratingFilter}
@@ -954,33 +1034,16 @@ export function App() {
                 />
                 <Selector
                   label="Sıralama"
-                  isLabelHidden
                   width={180}
                   options={SORT_OPTIONS}
                   value={sortOrder}
                   onChange={v => setSortOrder(v ?? 'default')}
                 />
                 <Switch
-                  label="Dublaj ve altyazı seçenekli"
+                  label="Birden fazla kaynak"
                   value={multiOnly}
                   onChange={setMultiOnly}
                 />
-                {hasFilters && (
-                  <Button
-                    label={t('action.clearFilters')}
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => {
-                      setYearFilter('all');
-                      setRatingFilter('0');
-                      setMultiOnly(false);
-                      setGenreFilter('all');
-                      setDurationFilter('all');
-                      setOriginFilter('all');
-                      setLanguageFilter('all');
-                    }}
-                  />
-                )}
               </HStack>
             )}
           </VStack>

@@ -127,6 +127,8 @@ export const MediaCard = memo(function MediaCard({
   /** Fixed card width for carousels; grid cards size to their column. */
   width?: number;
 }) {
+  const [failedPoster, setFailedPoster] = useState<string | null>(null);
+  const poster = item.poster && item.poster !== failedPoster ? item.poster : null;
   const meta = caption ?? [item.year, item.mediaType === 'series' ? 'Dizi' : 'Film'].filter(Boolean).join(' • ');
   const watch = watchState(useHistoryEntry(item));
   const newEpisodes = newEpisodeCount(useFollowState(item.mediaType === 'series' ? item : null));
@@ -145,8 +147,8 @@ export const MediaCard = memo(function MediaCard({
         {/* No Overlay here: it registers as a nested pressable container,
             and ClickableCard ignores clicks that land inside one. */}
         <AspectRatio ratio={2 / 3} fit="cover">
-          {item.poster ? (
-            <img src={item.poster} alt={item.title} loading="lazy" decoding="async" />
+          {poster ? (
+            <img src={poster} alt={item.title} loading="lazy" decoding="async" onError={() => setFailedPoster(poster)} />
           ) : (
             <Center>
               <Icon icon={item.mediaType === 'series' ? Television : FilmSlate} size="lg" color="tertiary" />
@@ -240,9 +242,9 @@ export const BackdropCard = memo(function BackdropCard({
   const [frameRef, isNear] = useNearViewport<HTMLDivElement>();
   const art = useArtwork(item, isNear);
   const still = tmdbImage(useEpisodeStill(episode ? item : null, episode?.season ?? null, episode?.episode ?? null, isNear), 'w780');
-  const [failedBackdrop, setFailedBackdrop] = useState<string | null>(null);
-  const wantedBackdrop = still ?? art?.backdrop ?? null;
-  const backdrop = wantedBackdrop && failedBackdrop !== wantedBackdrop ? wantedBackdrop : null;
+  const [failures, setFailures] = useState<{itemUrl: string; urls: string[]} | null>(null);
+  const failedUrls = failures?.itemUrl === item.url ? failures.urls : [];
+  const image = [still, art?.backdrop, item.poster].find(url => url && !failedUrls.includes(url));
   // Tür etiketi: sitelerin sayfalarından okunan türlerin ilk ikisi (okundukça gelir).
   const genres = useMetaGenres(item);
   const watch = watchState(useHistoryEntry(item));
@@ -261,17 +263,19 @@ export const BackdropCard = memo(function BackdropCard({
       onFocus={onFocusItem ? () => onFocusItem(item) : undefined}>
       <VStack gap={0}>
         <div ref={frameRef} className={styles.frame}>
-          {backdrop ? (
+          {image ? (
             <img
-              className={styles.image}
-              src={backdrop}
+              key={image}
+              className={image === item.poster ? `${styles.image} ${styles.poster}` : styles.image}
+              src={image}
               alt=""
               loading="lazy"
               decoding="async"
-              onError={() => setFailedBackdrop(backdrop)}
+              onError={() => setFailures(current => ({
+                itemUrl: item.url,
+                urls: [...(current?.itemUrl === item.url ? current.urls : []), image],
+              }))}
             />
-          ) : item.poster ? (
-            <img className={`${styles.image} ${styles.poster}`} src={item.poster} alt="" loading="lazy" decoding="async" />
           ) : (
             <Center>
               <Icon icon={item.mediaType === 'series' ? Television : FilmSlate} size="lg" color="tertiary" />

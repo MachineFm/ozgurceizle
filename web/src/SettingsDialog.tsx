@@ -438,18 +438,19 @@ export function SettingsDialog({
               <IconButton label={t('action.close')} tooltip={`${t('action.close')} (Esc)`} variant="ghost" icon={<Icon icon={X} />} onClick={onClose} />
             </HStack>
             {isCompact && (
-              <div className={styles.mobileTabs} role="tablist" aria-label="Ayar kategorileri">
+              <HStack className={styles.mobileTabs} role="group" aria-label="Ayar kategorileri">
                 {sections.map(section => (
                   <Button
                     key={section.id}
                     label={section.label}
                     size="sm"
                     variant={section.id === active.id ? 'primary' : 'secondary'}
+                    aria-pressed={section.id === active.id}
                     icon={<Icon icon={section.icon} />}
                     onClick={() => setActiveId(section.id)}
                   />
                 ))}
-              </div>
+              </HStack>
             )}
           </LayoutHeader>
         }

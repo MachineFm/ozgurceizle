@@ -11,7 +11,7 @@ import {Spinner} from '@astryxdesign/core/Spinner';
 import {themes, defaultThemeSlug} from './astryx-themes';
 import {UpdateNotice} from './UpdateNotice';
 import {ProfileGate} from './ProfileGate';
-import {installTvNavigation, isTv} from './tv';
+import {installTvNavigation, usesTvLayout} from './tv';
 import {useThemeMode} from './settings';
 import {installErrorLog} from './errorLog';
 
@@ -29,10 +29,8 @@ if (import.meta.env.DEV && !('__TAURI_INTERNALS__' in window)) {
 
 installTvNavigation();
 
-// TVs get the remote-driven layout, phones and desktops the regular one;
-// `?tv` previews the TV layout on desktop.
-const useTvLayout = isTv || new URLSearchParams(window.location.search).has('tv');
-if (useTvLayout) document.documentElement.dataset.tv = '';
+// TVs and the desktop `?tv` preview use the same remote-driven layout.
+if (usesTvLayout) document.documentElement.dataset.tv = '';
 
 /** Ayarlardaki temayı (açık / koyu / sistem) uygular. */
 function ThemedRoot({children}: {children: ReactNode}) {
@@ -57,7 +55,7 @@ if (root) {
                   <Spinner size="xl" label="Açılıyor…" />
                 </Center>
               }>
-              {useTvLayout ? <TvApp /> : <App />}
+              {usesTvLayout ? <TvApp /> : <App />}
             </Suspense>
           )}
         </ProfileGate>

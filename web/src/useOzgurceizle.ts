@@ -61,9 +61,11 @@ export function useOzgurceizle() {
   const [results, setResults] = useState<MediaItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSearching, setIsSearching] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [status, setStatus] = useState('Popüler içerikler yükleniyor…');
+  const [catalogError, setCatalogError] = useState<string | null>(null);
+  const [searchError, setSearchError] = useState<string | null>(null);
   const [activeQuery, setActiveQuery] = useState('');
+  const error = activeQuery ? searchError : catalogError;
+  const [status, setStatus] = useState('Popüler içerikler yükleniyor…');
 
   const [series, setSeries] = useState<MediaItem | null>(null);
   const [busyUrl, setBusyUrl] = useState<string | null>(null);
@@ -71,7 +73,8 @@ export function useOzgurceizle() {
   const [player, setPlayer] = useState<PlayerState | null>(null);
   const [picker, setPicker] = useState<PickerState | null>(null);
 
-  const requestId = useRef(0);
+  const catalogRequestId = useRef(0);
+  const searchRequestId = useRef(0);
   const extractId = useRef(0);
 
   // Çevrimdışı: son kaydedilen katalog; bağlantı gelince yeniden denenir.
@@ -86,56 +89,59 @@ export function useOzgurceizle() {
   };
 
   const loadPopular = useCallback(async (forceRefresh: boolean) => {
-    const id = ++requestId.current;
+    const id = ++catalogRequestId.current;
     setIsLoading(true);
-    setError(null);
+    setCatalogError(null);
     setStatus(forceRefresh ? 'Sağlayıcılar yenileniyor…' : 'Popüler içerikler yükleniyor…');
     try {
       const list = await api.popular(forceRefresh);
-      if (id !== requestId.current) return;
+      if (id !== catalogRequestId.current) return;
       if (list.length === 0 && showOfflineCatalog()) return;
       setCatalog(list);
       setOfflineSince(null);
       saveCatalog(list);
       setStatus(`${list.length} içerik hazır`);
     } catch (err) {
-      if (id !== requestId.current) return;
-      if (!showOfflineCatalog()) setError(errorText(err));
+      if (id !== catalogRequestId.current) return;
+      if (!showOfflineCatalog()) setCatalogError(errorText(err));
     } finally {
-      if (id === requestId.current) setIsLoading(false);
-    }
-  }, []);
-
-  const runSearch = useCallback(async (q: string) => {
-    const trimmed = q.trim();
-    setActiveQuery(trimmed);
-    if (!trimmed) {
-      setResults([]);
-      return;
-    }
-    const id = ++requestId.current;
-    setIsSearching(true);
-    setError(null);
-    setStatus(`'${trimmed}' tüm sağlayıcılarda aranıyor…`);
-    try {
-      const list = await api.search(trimmed);
-      if (id !== requestId.current) return;
-      setResults(list);
-      if (list.length > 0) rememberSearch(trimmed);
-      setStatus(`'${trimmed}' için ${list.length} sonuç`);
-    } catch (err) {
-      if (id !== requestId.current) return;
-      setResults([]);
-      setError(errorText(err));
-    } finally {
-      if (id === requestId.current) setIsSearching(false);
+      if (id === catalogRequestId.current) setIsLoading(false);
     }
   }, []);
 
   const clearSearch = useCallback(() => {
+    ++searchRequestId.current;
     setActiveQuery('');
     setResults([]);
+    setSearchError(null);
+    setIsSearching(false);
   }, []);
+
+  const runSearch = useCallback(async (q: string) => {
+    const trimmed = q.trim();
+    if (!trimmed) {
+      clearSearch();
+      return;
+    }
+    const id = ++searchRequestId.current;
+    setActiveQuery(trimmed);
+    setResults([]);
+    setIsSearching(true);
+    setSearchError(null);
+    setStatus(`'${trimmed}' tüm sağlayıcılarda aranıyor…`);
+    try {
+      const list = await api.search(trimmed);
+      if (id !== searchRequestId.current) return;
+      setResults(list);
+      if (list.length > 0) rememberSearch(trimmed);
+      setStatus(`'${trimmed}' için ${list.length} sonuç`);
+    } catch (err) {
+      if (id !== searchRequestId.current) return;
+      setSearchError(errorText(err));
+    } finally {
+      if (id === searchRequestId.current) setIsSearching(false);
+    }
+  }, [clearSearch]);
 
   useEffect(() => {
     api.providers().then(setProviders, () => setProviders([]));

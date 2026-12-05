@@ -1,4 +1,4 @@
-import {Fragment, useMemo, useState} from 'react';
+import {Activity, useMemo, useState} from 'react';
 import type {ReactNode} from 'react';
 import {Card} from '@astryxdesign/core/Card';
 import {Carousel} from '@astryxdesign/core/Carousel';
@@ -19,6 +19,7 @@ import {useTmdbLookupVersion} from './artwork';
 import {useCardSizes} from './settings';
 import {useNewEpisodeSeries} from './follow';
 import {useForYou} from './tastes';
+import {useT} from './i18n';
 
 const RAIL_SIZE = 16;
 
@@ -268,6 +269,10 @@ export function buildRails(items: MediaItem[]): Rail[] {
 }
 
 export function Discover({robot, items, isLoading, busyUrl, onOpen, onPlay, onRetry, onShowAll}: DiscoverProps) {
+  const t = useT();
+  const [showMore, setShowMore] = useState(false);
+  const [showRobot, setShowRobot] = useState(false);
+  const [hasOpenedRobot, setHasOpenedRobot] = useState(false);
   const continueRail = useContinueRail(items);
   const newEpisodesRail = useNewEpisodesRail(items);
   const sizes = useCardSizes();
@@ -320,23 +325,21 @@ export function Discover({robot, items, isLoading, busyUrl, onOpen, onPlay, onRe
         : null,
     [forYou],
   );
-  const rails = useMemo(
-    () => [
-      ...(newEpisodesRail ? [newEpisodesRail] : []),
-      ...(continueRail ? [continueRail] : []),
-      ...(forYouRail ? [forYouRail] : []),
-      ...listRails,
-      ...catalogRails,
-      ...genreRails,
-      ...(watchedRail ? [watchedRail] : []),
-    ],
-    [newEpisodesRail, continueRail, forYouRail, listRails, catalogRails, genreRails, watchedRail],
-  );
-  // Robot, kişisel şeritlerden sonraki üçüncü katalog şeridinin altında.
-  const robotAfter = Math.min(
-    (newEpisodesRail ? 1 : 0) + (continueRail ? 1 : 0) + (forYouRail ? 1 : 0) + listRails.length + 2,
-    rails.length - 1,
-  );
+  const primaryCatalogIds = ['movies', 'series'];
+  const primaryCatalog = primaryCatalogIds.flatMap(id => catalogRails.filter(rail => rail.id === id));
+  const mainRails = [
+    ...(continueRail ? [continueRail] : []),
+    ...(newEpisodesRail ? [newEpisodesRail] : []),
+    ...(forYouRail ? [forYouRail] : []),
+    ...(primaryCatalog.length > 0 ? primaryCatalog : catalogRails.slice(0, 1)),
+  ];
+  const mainRailIds = new Set(mainRails.map(rail => rail.id));
+  const moreRails = [
+    ...catalogRails.filter(rail => !mainRailIds.has(rail.id)),
+    ...genreRails,
+    ...listRails,
+    ...(watchedRail ? [watchedRail] : []),
+  ];
   // Vitrin: popüler film ve dizilerden (NASA/arşiv klipleri hariç) afişi olan en popüler 12'den gün boyu sabit seçim.
   const featured = useMemo(() => {
     const popular = catalogRails.find(r => r.id === 'popular')?.items ?? items;
@@ -351,76 +354,93 @@ export function Discover({robot, items, isLoading, busyUrl, onOpen, onPlay, onRe
     return <MediaGrid items={items} isLoading={isLoading} busyUrl={busyUrl} query="" onOpen={onOpen} onRetry={onRetry} />;
   }
 
+  const renderRail = (rail: Rail) => (
+    // Ekran dışındaki raflar çizilmez (content-visibility): kaydırma hafifler.
+    <VStack key={rail.id} gap={3} className={cardStyles.rail}>
+      <HStack gap={3} vAlign="end">
+        <StackItem size="fill">
+          <HStack gap={3} vAlign="end" wrap="wrap">
+            <Heading level={3}>{rail.title}</Heading>
+            <Text type="supporting" color="secondary">{rail.subtitle}</Text>
+          </HStack>
+        </StackItem>
+        {rail.onRemove && (
+          <Button
+            label={editing === rail.id ? t('action.done') : t('action.edit')}
+            variant={editing === rail.id ? 'primary' : 'ghost'}
+            size="sm"
+            onClick={() => setEditing(editing === rail.id ? null : rail.id)}
+          />
+        )}
+        {rail.target && (
+          <Button label={t('nav.all')} variant="ghost" size="sm" onClick={() => onShowAll(rail.target as RailTarget)} />
+        )}
+      </HStack>
+      <Carousel gap={3} aria-label={rail.title}>
+        {rail.items.map(item => {
+          const card = (
+            <BackdropCard
+              key={item.url}
+              item={item}
+              width={CARD_WIDTH}
+              isBusy={busyUrl === item.url}
+              onOpen={onOpen}
+              caption={rail.captions?.[item.url]}
+              episode={rail.episodes?.[item.url]}
+            />
+          );
+          return editing === rail.id && rail.onRemove ? (
+            <VStack key={item.url} gap={2} width={CARD_WIDTH}>
+              {card}
+              <Button
+                label={rail.removeLabel ?? 'Kaldır'}
+                variant="secondary"
+                size="sm"
+                onClick={() => rail.onRemove?.(item)}
+              />
+            </VStack>
+          ) : card;
+        })}
+      </Carousel>
+    </VStack>
+  );
+
   return (
     <VStack gap={8}>
+      {continueRail && renderRail(continueRail)}
       {featured && <FeaturedHero item={featured} isBusy={busyUrl === featured.url} onOpen={onPlay ?? onOpen} onInfo={onOpen} />}
-      {rails.map((rail, index) => (
-        <Fragment key={rail.id}>
-        {/* Ekran dışındaki raflar çizilmez (content-visibility): kaydırma hafifler. */}
-        <div className={cardStyles.rail}>
+      {mainRails.filter(rail => rail.id !== continueRail?.id).map(renderRail)}
+      {(moreRails.length > 0 || robot) && (
         <VStack gap={3}>
-          <HStack gap={3} vAlign="end">
-            <StackItem size="fill">
-              <HStack gap={3} vAlign="end" wrap="wrap">
-                <Heading level={3}>{rail.title}</Heading>
-                <Text type="supporting" color="secondary">
-                  {rail.subtitle}
-                </Text>
-              </HStack>
-            </StackItem>
-            {rail.onRemove && (
+          <HStack gap={2} wrap="wrap">
+            {moreRails.length > 0 && (
               <Button
-                label={editing === rail.id ? 'Bitti' : 'Düzenle'}
-                variant={editing === rail.id ? 'primary' : 'ghost'}
-                size="sm"
-                onClick={() => setEditing(editing === rail.id ? null : rail.id)}
+                label={t(showMore ? 'discover.hideMore' : 'discover.showMore')}
+                variant="secondary"
+                aria-expanded={showMore}
+                onClick={() => setShowMore(open => !open)}
               />
             )}
-            {rail.target && (
-              <Button label="Tümü" variant="ghost" size="sm" onClick={() => onShowAll(rail.target as RailTarget)} />
+            {robot && (
+              <Button
+                label={t(showRobot ? 'discover.hideRobot' : 'discover.showRobot')}
+                variant="ghost"
+                aria-expanded={showRobot}
+                onClick={() => {
+                  setHasOpenedRobot(true);
+                  setShowRobot(open => !open);
+                }}
+              />
             )}
           </HStack>
-          <Carousel gap={3} aria-label={rail.title}>
-            {rail.items.map(item =>
-              editing === rail.id && rail.onRemove ? (
-                <VStack key={item.url} gap={2} width={CARD_WIDTH}>
-                  <BackdropCard
-                    item={item}
-                    width={CARD_WIDTH}
-                    isBusy={busyUrl === item.url}
-                    onOpen={onOpen}
-                    caption={rail.captions?.[item.url]}
-                    episode={rail.episodes?.[item.url]}
-                  />
-                  <Button
-                    label={rail.removeLabel ?? 'Kaldır'}
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => rail.onRemove?.(item)}
-                  />
-                </VStack>
-              ) : (
-                <BackdropCard
-                  key={item.url}
-                  item={item}
-                  width={CARD_WIDTH}
-                  isBusy={busyUrl === item.url}
-                  onOpen={onOpen}
-                  caption={rail.captions?.[item.url]}
-                  episode={rail.episodes?.[item.url]}
-                />
-              ),
-            )}
-          </Carousel>
+          {robot && hasOpenedRobot && (
+            <Activity mode={showRobot ? 'visible' : 'hidden'}>
+              <Card padding={0} height={560}>{robot}</Card>
+            </Activity>
+          )}
         </VStack>
-        </div>
-        {index === robotAfter && robot && (
-          <Card padding={0} height={560}>
-            {robot}
-          </Card>
-        )}
-        </Fragment>
-      ))}
+      )}
+      {showMore && moreRails.map(renderRail)}
     </VStack>
   );
 }
