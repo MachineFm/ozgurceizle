@@ -10,6 +10,9 @@ html[data-tv] :focus-visible {
 
 html[data-tv] [data-card]:focus-within,
 html[data-tv] [data-profile-tile]:focus-within {
+  /* Astryx focuses a visually hidden button; draw the ring on the card itself. */
+  outline: var(--spacing-1) solid var(--color-text-primary);
+  outline-offset: calc(-1 * var(--spacing-1));
   transform: scale(1.06);
   transition: transform 120ms ease-out;
   position: relative;

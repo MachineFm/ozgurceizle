@@ -64,4 +64,5 @@
 - Masaüstünde gerçek Tauri arka ucuyla TV simülasyonu: sekmeler kumanda tuşlarıyla geçildi; **The Mentalist** sonucunda uzun OK ile detay açıldı, geri dönüşte odak aynı karta geldi ve **Son aramalar** üzerinden arama yeniden çalıştı. Fiziksel TV doğrulaması bekliyor.
 - Test paketi `com.ozgurceizle.app.dev` doğrulandı. İki mimarili debug APK 560 MB ve Beko'da 479 MB boş alan vardı (`INSTALL_FAILED_INSUFFICIENT_STORAGE`). Kullanıcı verisi silinmeden daha küçük bir ARMv7 test paketi hazırlanıyor.
 - 390 px Tauri dokunma simülasyonunda üst çubukta **Ana sayfa**, **Ara**, **Listelerim** göründü; detay akışından sonra arama metni korundu. Kaydırma konumu ve fiziksel telefon doğrulaması bekliyor.
-- Sırada: küçük paketi Beko'ya kur, katalog/arama ve ilk kareyi ölç; x86_64 telefon emülatörünü ayrı kaydet.
+- Android 14 x86_64 telefon emülatöründe test paketi kuruldu. İlk iki `am start -W` denemesi zaman aşımına uğradı; üçüncüsü 5010 ms sürdü. Android daha sonra MainActivity odak olayında 5004 ms bekleyerek ANR bildirdi. Bu sonuç fiziksel telefon performansı olarak yorumlanmamalı; daha küçük yapı ile yeniden dene.
+- Sırada: küçük paketi Beko'ya kur, katalog/arama ve ilk kareyi ölç; telefondaki ANR'yi yerel başlangıç ve WebView izleriyle ayır.
