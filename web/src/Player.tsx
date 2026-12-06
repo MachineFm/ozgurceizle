@@ -18,6 +18,7 @@ import {useCastStatus} from './cast';
 
 import HlsPlayer from './player/HlsPlayer.tsx';
 import PlayerStage from './player/PlayerStage.tsx';
+import {recoveryPosition} from './player/recoveryPosition';
 import type {ContentInfo, Episode, Media, PlayerHandle} from './player/player.types.ts';
 import type {SettingsSection} from './player/PlayerSettings.tsx';
 import type {TimelineMark} from './player/PlayerTimeline.tsx';
@@ -432,16 +433,20 @@ export function Player({
   );
   useEffect(() => () => saveProgress(), [saveProgress]);
 
+  const readRecoveryPosition = useCallback(() => recoveryPosition(
+    playerRef.current?.getCurrentTime(), playerRef.current?.getDuration(), resumeAt, lastPosition.current.time,
+  ), [resumeAt]);
+
   const activateVariant = useCallback(
     (index: number, keepPosition: boolean) => {
       const next = sources[index];
       if (!next) return;
-      setResumeAt(keepPosition ? playerRef.current?.getCurrentTime() ?? 0 : 0);
+      setResumeAt(keepPosition ? readRecoveryPosition() : 0);
       setTriedModes([]);
       setMode(looksLikeHls(next) ? 'hls' : 'file');
       setVariantIndex(index);
     },
-    [sources],
+    [readRecoveryPosition, sources],
   );
 
   /**
@@ -451,7 +456,7 @@ export function Player({
    */
   const refreshState = useRef({attempts: 0, lastAt: 0, running: false});
   const tryRefreshStream = useCallback(async (): Promise<boolean> => {
-    const position = playerRef.current?.getCurrentTime() ?? lastPosition.current.time;
+    const position = readRecoveryPosition();
     const state = refreshState.current;
     if (state.running) return true;
     if (Date.now() - state.lastAt > 20 * 60_000) state.attempts = 0;
@@ -482,12 +487,12 @@ export function Player({
     } finally {
       state.running = false;
     }
-  }, [series, episode, historyItem, variant, showToast]);
+  }, [readRecoveryPosition, series, episode, historyItem, variant, showToast]);
 
   const onPlaybackError = useCallback(
     (message: string) => {
       if (refreshState.current.running) return;
-      const position = playerRef.current?.getCurrentTime() ?? lastPosition.current.time;
+      const position = readRecoveryPosition();
       // Uzun süre sorunsuz oynadıktan sonra gelen hata = süresi dolmuş link.
       if (position >= 60 && refreshState.current.attempts < 2) {
         void tryRefreshStream().then(ok => {
@@ -498,7 +503,7 @@ export function Player({
       fallbackAfterError(message);
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [tryRefreshStream, triedModes, mode, variantIndex, sources, variant, showToast, activateVariant],
+    [readRecoveryPosition, tryRefreshStream, triedModes, mode, variantIndex, sources, variant, showToast, activateVariant],
   );
 
   // `stable`: son denemeden beri kesintisiz oynayan süre (sn); yeterince oynayınca hak yenilenir.
@@ -514,7 +519,7 @@ export function Player({
         // The backend sniffs the content type, but a misreported stream still
         // gets a second chance in the other mode before we give up on it.
         setTriedModes(tried);
-        setResumeAt(playerRef.current?.getCurrentTime() ?? 0);
+        setResumeAt(readRecoveryPosition());
         setMode(other);
         return;
       }
@@ -544,7 +549,7 @@ export function Player({
       }
       showToast({body: `Video akışı oynatılamadı: ${message}`, type: 'error', uniqueID: 'player-fallback'});
     },
-    [triedModes, mode, variantIndex, sources, variant, showToast, activateVariant, isLive],
+    [readRecoveryPosition, triedModes, mode, variantIndex, sources, variant, showToast, activateVariant, isLive],
   );
 
   const media = useMemo<Media | null>(() => {
