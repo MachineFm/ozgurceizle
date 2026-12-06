@@ -6,7 +6,7 @@
 
 ### Temel deneyim
 - [ ] 01 — TV ve telefon açılış, afiş, gezinme ve ilk görüntü ölçümü; performans iyileştirmesi.
-- [ ] 02 — TV kumandası: kart odağını geri yükle ve son aramalara erişim sağla.
+- [x] 02 — TV kumandası: kart odağını geri yükle ve son aramalara erişim sağla.
 - [ ] 03 — TV okunabilirliği ve belirgin odak.
 - [ ] 04 — Telefonda daha kısa gezinme; geri dönünce arama ve kaydırma konumunu koru.
 - [ ] 05 — Yavaş bağlantıda son başarılı kataloğu göster.
@@ -72,4 +72,5 @@
 - Fiziksel Beko'da gerçek **The Mentalist** sonucunda kumanda OK ile `PlayerActivity` gözlendi (~14,4 sn, cihaz sorguları dahil). Bu denemede 65 sn içinde `First video frame` kaydı gelmedi; ilk kare doğrulanmadı. Geri tuşuyla iki arama kartına dönüldü. Yeni ölçüm yapısında aynı akış ile resmî bir canlı kanal veya NASA içeriği ayrı denenmeli.
 - Fiziksel Beko'da **ATV** canlı yayını WebView oynatıcısında doğrulandı: 1920 × 1080, `readyState=4`, hata yok; iki örnekte oynatma zamanı 2723,33 → 2724,93 sn, video kare sayacı 1836 → 1876. İlk ölçüm betiği yalnızca yerel `PlayerActivity` logunu beklediği için yanlış negatif verdi. Bu ilk kontrol oynatmanın sürdüğünü kanıtladı.
 - Aynı ARMv7 `.dev` yapısında **ATV** için üç tekrar: ADB kumanda OK olayı WebView’e ulaştıktan sonra ilk gözlenen video karesi 6092 / 6625 / 5453 ms (medyan **6092 ms**, 1920 × 1080). Ölçüm `requestVideoFrameCallback` ile alındı; kare sayaçları sırasıyla 2 / 1 / 1. Bu ölçüm, uygulama açıkken kanalın yeniden başlatılması içindir; soğuk uygulama açılışı, yerel oynatıcı veya önceki sürüm ile karşılaştırma değildir.
+- Beko ARMv7 `.dev` kumanda testi: ADB yön tuşuyla `home → movie → series → anime → live → search` doğrulandı. **The Mentalist** gerçek katalogda iki kart döndürdü. Android klavyesi açıkken Aşağı klavyede kaldı; Geri ile klavyeyi kapattıktan sonra Aşağı karta geçti. Uzun OK (WebView tuş olayıyla) detay açtı; ADB Geri ile tam aynı kart adresine odak döndü. **Son aramalar** girdisi ADB OK ile aynı gerçek sonucu yeniden getirdi.
 - Son doğrulama: TypeScript, web derlemesi ve Rust tüm hedef kontrolü geçti; Astryx 14 geçer / 2 uyarı / 0 hata, Rust kitaplık testleri 111 geçti / 0 hata / 3 atlandı. Telefon genişliğinde ekran dışındaki afiş sorguları daha yakına kadar erteleniyor; cihaz performans iddiası için ölçüm bekliyor.
