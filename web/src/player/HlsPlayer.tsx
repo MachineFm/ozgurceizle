@@ -14,7 +14,7 @@ import {
   ArrowLeft, ArrowsIn, ArrowsOut, Broadcast, Camera, ClosedCaptioning, GearSix, Pause, PictureInPicture,
   Play, Playlist, SkipBack, SkipForward, SlidersHorizontal, SpeakerHigh, SpeakerLow, SpeakerSlash, X,
 } from '@phosphor-icons/react';
-import type { AudioTrackInfo, Episode, HlsPlayerProps, PlayerHandle, SubtitleTrack } from './player.types.ts';
+import type { Episode, HlsPlayerProps, PlayerHandle, SubtitleTrack } from './player.types.ts';
 import PlayerTimeline from './PlayerTimeline.tsx';
 import type { TimelineMark } from './PlayerTimeline.tsx';
 import type { ThumbnailSource } from './thumbnails.ts';
@@ -33,7 +33,7 @@ import {
 } from './playerUtils.ts';
 import type { SubtitleCue } from './playerUtils.ts';
 import { SeekBackward10Icon, SeekForward10Icon } from './SeekIcons.tsx';
-import { isAndroid } from '../tv.ts';
+import { isAndroid, usesTvLayout } from '../tv.ts';
 import styles from './player.module.css';
 
 /* ---------------------------------------------------------------- ayarlar */
@@ -42,6 +42,18 @@ import styles from './player.module.css';
 const RATE_KEY = 'ozgurceizle.playbackRate.v1';
 const LEGACY_RATE_KEY = 'ozgurceizle:playback-rate';
 type RateScope = 'movie' | 'series' | 'other';
+
+interface HlsAudioTrackOption {
+  id: number;
+  groupId: string;
+  url: string;
+  name: string;
+  lang?: string;
+}
+
+function sameAudioTrack(a: HlsAudioTrackOption | undefined, b: HlsAudioTrackOption): boolean {
+  return Boolean(a && a.id === b.id && a.groupId === b.groupId && a.url === b.url && a.name === b.name && a.lang === b.lang);
+}
 const TIP_KEY = 'ozgurceizle.playerTip.v1';
 /** Kare kare ilerleme adımı: kare hızı bilinmediği için sinema standardı 24 fps. */
 const FRAME_STEP = 1 / 24;
@@ -275,6 +287,7 @@ const HlsPlayer = forwardRef<PlayerHandle, HlsPlayerProps>(({
     return { url: media.playbackUrl, isFile: media.format === 'file' };
   }, [cinemaMode, media.format, media.playbackUrl]);
   const wrapperRef = useRef<HTMLDivElement>(null);
+  const bottomControlsRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [video, setVideo] = useState<HTMLVideoElement | null>(null);
   const attachVideo = useCallback((element: HTMLVideoElement | null) => { videoRef.current = element; setVideo(element); }, []);
@@ -362,9 +375,9 @@ const HlsPlayer = forwardRef<PlayerHandle, HlsPlayerProps>(({
   const [volume, setVolumeState] = useState(80);
   const [muted, setMuted] = useState(false);
   const [qualityLevels, setQualityLevels] = useState<Array<{ index: number; label: string }>>([]);
-  const [availableAudioTracks, setAvailableAudioTracks] = useState<AudioTrackInfo[]>([]);
+  const [availableAudioTracks, setAvailableAudioTracks] = useState<HlsAudioTrackOption[]>([]);
   const [selectedQuality, setSelectedQuality] = useState(-1);
-  const [selectedAudio, setSelectedAudio] = useState(0);
+  const [selectedAudio, setSelectedAudio] = useState(-1);
   const [selectedSubtitle, setSelectedSubtitle] = useState(-1);
   const selectedSubtitleRef = useRef(selectedSubtitle);
   selectedSubtitleRef.current = selectedSubtitle;
@@ -403,6 +416,16 @@ const HlsPlayer = forwardRef<PlayerHandle, HlsPlayerProps>(({
 
   const chrome = useAutoHide(playing && started && !menuOpen && !scrubbing);
   const showChrome = chrome.show;
+  const wakeTvControls = useRef(false);
+  const interactive = status === 'ready' || status === 'buffering';
+  const chromeVisible = interactive && (chrome.visible || !started);
+
+  useEffect(() => {
+    if (!chromeVisible || !wakeTvControls.current) return;
+    wakeTvControls.current = false;
+    bottomControlsRef.current?.querySelector<HTMLElement>('[role="slider"], button:not([disabled])')
+      ?.focus({ preventScroll: true, focusVisible: true } as FocusOptions);
+  }, [chromeVisible]);
 
   /* ---------------------------------------------------- dizi bölümleri */
 
@@ -581,10 +604,14 @@ const HlsPlayer = forwardRef<PlayerHandle, HlsPlayerProps>(({
   }, [selectSubtitle, selectedSubtitle, subtitleTracks.length]);
 
   const selectAudio = useCallback((index: number) => {
-    if (!Number.isInteger(index) || index < 0) return;
-    if (hlsRef.current) hlsRef.current.audioTrack = index;
-    setSelectedAudio(index);
-  }, []);
+    const hls = hlsRef.current;
+    const option = availableAudioTracks[index];
+    // A level change can replace the menu's audio group before React renders it.
+    if (!hls || !option || !sameAudioTrack(hls.audioTracks[index], option)) return;
+    // hls.js changes audioTrack before the new playlist is buffered. Only
+    // AUDIO_TRACK_SWITCHED should update the checkmark.
+    hls.audioTrack = index;
+  }, [availableAudioTracks]);
 
   const selectQuality = useCallback((index: number) => {
     setSelectedQuality(index);
@@ -819,9 +846,9 @@ const HlsPlayer = forwardRef<PlayerHandle, HlsPlayerProps>(({
     setPlaying(false);
     setStarted(false);
     setQualityLevels([]);
-    setAvailableAudioTracks(media.audioTracks || []);
+    setAvailableAudioTracks([]);
     setSelectedQuality(-1);
-    setSelectedAudio(0);
+    setSelectedAudio(-1);
     setSelectedSubtitle((media.tracks || []).findIndex((track) => track.default));
     recoveryRef.current = { network: 0, media: 0 };
     clearTimeout(recoveryTimerRef.current);
@@ -923,16 +950,17 @@ const HlsPlayer = forwardRef<PlayerHandle, HlsPlayerProps>(({
           })));
           ready();
         });
-        hls.on(HlsClass.Events.AUDIO_TRACK_SWITCHED, (_event, data) => setSelectedAudio(data.id));
+        hls.on(HlsClass.Events.AUDIO_TRACK_SWITCHED, (_event, data) => {
+          if (cancelled || hlsRef.current !== hls) return;
+          if (sameAudioTrack(hls.audioTracks[data.id], data)) setSelectedAudio(data.id);
+        });
         hls.on(HlsClass.Events.FRAG_LOADED, () => { recoveryRef.current.network = 0; });
         hls.on(HlsClass.Events.AUDIO_TRACKS_UPDATED, (_event, data) => {
-          const tracks = (data.audioTracks || []).map((track, index) => ({
-            id: track.id,
-            name: track.name,
-            lang: track.lang,
-            label: track.name || track.lang || `Ses ${index + 1}`,
-          }));
-          if (tracks.length) setAvailableAudioTracks(tracks);
+          if (cancelled || hlsRef.current !== hls) return;
+          // IDs are local to the current audio group. Clear the old selection
+          // even when a group change leaves no alternate tracks.
+          setAvailableAudioTracks(data.audioTracks.map(({ id, groupId, url, name, lang }) => ({ id, groupId, url, name, lang })));
+          setSelectedAudio(-1);
         });
         hls.on(HlsClass.Events.ERROR, (_event, data) => {
           if (!data.fatal) return;
@@ -1006,6 +1034,32 @@ const HlsPlayer = forwardRef<PlayerHandle, HlsPlayerProps>(({
   }, [media.playbackUrl, subtitleTracks, selectedSubtitle]);
 
   /* ----------------------------------------------------- klavye kısayolları */
+
+  useEffect(() => {
+    if (!usesTvLayout || !interactive || chromeVisible || menuOpen || sidePanel || centerOverlay) return;
+    const onTvDown = (event: KeyboardEvent) => {
+      if (event.key !== 'ArrowDown' || event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+      const wrapper = wrapperRef.current;
+      const target = event.target;
+      if (!wrapper || !(target instanceof Element)) return;
+      if (target.closest('input, textarea, select, [contenteditable], [role="menu"], [role="listbox"]')) return;
+      // A focused player stage (outside the surface) can also receive D-pad events.
+      const dialog = wrapper.closest('dialog, [role="dialog"]');
+      if (target === document.body) {
+        const openDialogs = document.querySelectorAll('dialog[open], [role="dialog"]:not(dialog)');
+        if ((openDialogs[openDialogs.length - 1] ?? null) !== dialog) return;
+      } else {
+        if (target.closest('dialog, [role="dialog"]') !== dialog) return;
+        if (!wrapper.contains(target) && !target.contains(wrapper)) return;
+      }
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      wakeTvControls.current = true;
+      showChrome();
+    };
+    window.addEventListener('keydown', onTvDown, true);
+    return () => window.removeEventListener('keydown', onTvDown, true);
+  }, [chromeVisible, centerOverlay, interactive, menuOpen, showChrome, sidePanel]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -1155,7 +1209,7 @@ const HlsPlayer = forwardRef<PlayerHandle, HlsPlayerProps>(({
 
   /* ---------------------------------------------------------- ayar menüsü */
 
-  const audioTracks = availableAudioTracks.length ? availableAudioTracks : [];
+  const audioTracks = availableAudioTracks;
   const subtitleSection = useMemo<SettingsSection>(() => ({
     id: 'subtitle', label: 'Altyazı', value: String(selectedSubtitle),
     options: [
@@ -1167,7 +1221,7 @@ const HlsPlayer = forwardRef<PlayerHandle, HlsPlayerProps>(({
   }), [selectSubtitle, selectedSubtitle, subtitleTracks]);
   const audioSection = useMemo<SettingsSection | null>(() => (audioTracks.length > 1 ? {
     id: 'audio', label: 'Ses / dublaj', value: String(selectedAudio),
-    options: audioTracks.map((track, index) => ({ value: String(index), label: languageLabel(track.label || track.name || track.lang) })),
+    options: audioTracks.map((track, index) => ({ value: String(index), label: languageLabel(track.name || track.lang || `Ses ${index + 1}`) })),
     onChange: (value) => selectAudio(Number(value)),
   } : null), [audioTracks, selectAudio, selectedAudio]);
   /* "Ses ve altyazılar" paneli: solda kaynak/dublaj (Player'dan) ve yayının ses izleri. */
@@ -1429,8 +1483,6 @@ const HlsPlayer = forwardRef<PlayerHandle, HlsPlayerProps>(({
 
   const VolumeIcon = muted || volume === 0 ? SpeakerSlash : volume < 50 ? SpeakerLow : SpeakerHigh;
   const previewImage = contentInfo?.backdrop || media.backdrop || media.poster || '';
-  const interactive = status === 'ready' || status === 'buffering';
-  const chromeVisible = interactive && (chrome.visible || !started);
   const onMenuOpenChange = (open: boolean) => { setMenuOpen(open); if (!open) chrome.show(); };
   const filter = pictureFilter(settings.picture);
   const infoTitle = contentInfo?.title || media.title;
@@ -1571,7 +1623,7 @@ const HlsPlayer = forwardRef<PlayerHandle, HlsPlayerProps>(({
               />
             </div>
           )}
-          <div className={styles.bottom}>
+          <div className={styles.bottom} ref={bottomControlsRef}>
             <Transport
               video={video} cinemaMode={cinemaMode} onSeek={commitSeek} onScrub={(time) => setScrubbing(time != null)}
               marks={marks} thumbnailSource={thumbnailSource}
