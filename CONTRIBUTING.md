@@ -60,6 +60,8 @@ Kurulumdan önce `aapt dump badging <apk>` çıktısında `com.ozgurceizle.app.d
 
 Performans karşılaştırmalarında aynı cihaz, ağ ve içerikle üç tekrar yapıp medyanı kaydet. `adb shell am start -W -S -n com.ozgurceizle.app.dev/com.ozgurceizle.app.MainActivity` çıktısındaki `TotalTime` Activity açılışıdır; ilk katalog kartını ve ilk video karesini ayrı ölç. İlk kurulum ile önbellek doluyken açılışı birbirine karıştırma. Emülatör ve tarayıcı sonuçlarını fiziksel cihaz sonuçlarından ayrı yaz.
 
+İlk kareyi ölçerken oynatma yolunu da kaydet. WebView'de kumanda OK `keydown` olayından `<video>` üzerindeki ilk `requestVideoFrameCallback` çağrısına kadar geçen süreyi ölç; `presentedFrames` birden büyükse bunun ilk gözlenen kare olduğunu belirt. Yerel Android debug oynatıcıda `adb logcat -s OzgurceizlePerf:I '*:S'` çıktısındaki `First video frame` kaydı yalnızca oynatıcı oluşturulduktan sonraki süreyi verir. WebView oynatmasında bu log beklenmez; Activity odağı veya `readyState` tek başına ilk kare kanıtı değildir.
+
 ## PR göndermeden önce
 
 ```sh
