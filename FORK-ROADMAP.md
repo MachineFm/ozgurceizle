@@ -82,6 +82,9 @@
 
 - Aynı APK yeniden başlatılan emülatörde **Listelerim** kısayoluyla liste bölümünü açtı. Bu koşuda yeni uygulama ANR’si görüldü: ilk pencere odak olayı 5006 ms bekledi. Android DropBox izinde ana iş parçacığı Wry üzerinden `WebView.<init>` ve Chromium `BrowserStartupControllerImpl` içindeydi. Bu bulgu açılışta WebView’i işaret eder; liste kısayolunun ANR’ye neden olduğunu göstermez. Test paketi verileri silinmeden yeniden açıldı; sonraki Activity gösterimi 2454 ms sürdü ve katalog geri geldi.
 
+- Uygulama açıkken emülatörde menü → Canlı TV → **ATV** akışı tamamlandı ve yeni ANR gözlenmedi. Video 1920 × 1080 olarak tanındı; oynatma zamanı 6,36 → 8,02 sn ilerledi, fakat kare sayacı iki örnekte de 0 kaldı ve 55 sn içinde `requestVideoFrameCallback` alınmadı. İlk video karesi doğrulanmadı; bu sonuç Beko’da doğrulanan ATV oynatmasından ayrı. Sırada: emülatörün grafik/WebView katmanını kontrollü karşılaştır veya fiziksel telefonda tekrarla.
+- 393 CSS px emülatöründe Ana sayfa kısayolu kullanıldı. Gerçek **Dar Alanda Kısa Paslaşmalar** detayını açıp kapattıktan sonra katalog kaydırma konumu değişmedi (`scrollTop`: 288,73 → 288,73). Arama metni koruma daha önce 390 px masaüstü dokunma testinde doğrulandı; fiziksel telefon testi açık.
+
 ### Ortak kontroller
 
 - Son doğrulama: TypeScript, web derlemesi ve Rust tüm hedef kontrolü geçti; Astryx 14 geçer / 2 uyarı / 0 hata, Rust kitaplık testleri 111 geçti / 0 hata / 3 atlandı. Telefon genişliğinde ekran dışındaki afiş sorguları daha yakına kadar erteleniyor; cihaz performans iddiası için ölçüm bekliyor.
