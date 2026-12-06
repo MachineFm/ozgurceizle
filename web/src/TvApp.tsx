@@ -523,17 +523,9 @@ export function TvApp() {
         header={
           <LayoutHeader hasDivider padding={6}>
             <VStack gap={5}>
-              <HStack gap={8} vAlign="center">
-                <Heading level={2}>Özgürce İzle</Heading>
+              <HStack gap={3} vAlign="center" wrap="wrap">
                 <StackItem size="fill">
-                  <TabList value={view} onChange={changeView} size="lg">
-                    <Tab value="home" label="Ana sayfa" icon={<Icon icon={House} />} />
-                    <Tab value="movie" label="Filmler" icon={<Icon icon={FilmSlate} />} />
-                    <Tab value="series" label="Diziler" icon={<Icon icon={Television} />} />
-                    <Tab value="anime" label="Anime" icon={<Icon icon={Sparkle} />} />
-                    <Tab value="live" label="Canlı TV" icon={<Icon icon={Broadcast} />} />
-                    <Tab value="search" label="Ara" icon={<Icon icon={MagnifyingGlass} />} />
-                  </TabList>
+                  <Heading level={2}>Özgürce İzle</Heading>
                 </StackItem>
                 <Button
                   label="Rastgele"
@@ -556,6 +548,14 @@ export function TvApp() {
                   {clock}
                 </Text>
               </HStack>
+              <TabList value={view} onChange={changeView} size="lg">
+                <Tab value="home" label="Ana sayfa" icon={<Icon icon={House} />} />
+                <Tab value="movie" label="Filmler" icon={<Icon icon={FilmSlate} />} />
+                <Tab value="series" label="Diziler" icon={<Icon icon={Television} />} />
+                <Tab value="anime" label="Anime" icon={<Icon icon={Sparkle} />} />
+                <Tab value="live" label="Canlı TV" icon={<Icon icon={Broadcast} />} />
+                <Tab value="search" label="Ara" icon={<Icon icon={MagnifyingGlass} />} />
+              </TabList>
               {showHero &&
                 (heroItem ? (
                   <FeaturedHero item={heroItem} isBusy={busyUrl === heroItem.url} variant="tv" />

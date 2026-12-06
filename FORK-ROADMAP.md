@@ -7,7 +7,7 @@
 ### Temel deneyim
 - [ ] 01 — TV ve telefon açılış, afiş, gezinme ve ilk görüntü ölçümü; performans iyileştirmesi.
 - [x] 02 — TV kumandası: kart odağını geri yükle ve son aramalara erişim sağla.
-- [ ] 03 — TV okunabilirliği ve belirgin odak.
+- [x] 03 — TV okunabilirliği ve belirgin odak.
 - [ ] 04 — Telefonda daha kısa gezinme; geri dönünce arama ve kaydırma konumunu koru.
 - [ ] 05 — Yavaş bağlantıda son başarılı kataloğu göster.
 - [ ] 06 — Telefon veri tasarrufu (afiş ve video).
@@ -73,6 +73,9 @@
 - Fiziksel Beko'da **ATV** canlı yayını WebView oynatıcısında doğrulandı: 1920 × 1080, `readyState=4`, hata yok; iki örnekte oynatma zamanı 2723,33 → 2724,93 sn, video kare sayacı 1836 → 1876. İlk ölçüm betiği yalnızca yerel `PlayerActivity` logunu beklediği için yanlış negatif verdi. Bu ilk kontrol oynatmanın sürdüğünü kanıtladı.
 - Aynı ARMv7 `.dev` yapısında **ATV** için üç tekrar: ADB kumanda OK olayı WebView’e ulaştıktan sonra ilk gözlenen video karesi 6092 / 6625 / 5453 ms (medyan **6092 ms**, 1920 × 1080). Ölçüm `requestVideoFrameCallback` ile alındı; kare sayaçları sırasıyla 2 / 1 / 1. Bu ölçüm, uygulama açıkken kanalın yeniden başlatılması içindir; soğuk uygulama açılışı, yerel oynatıcı veya önceki sürüm ile karşılaştırma değildir.
 - Beko ARMv7 `.dev` kumanda testi: ADB yön tuşuyla `home → movie → series → anime → live → search` doğrulandı. **The Mentalist** gerçek katalogda iki kart döndürdü. Android klavyesi açıkken Aşağı klavyede kaldı; Geri ile klavyeyi kapattıktan sonra Aşağı karta geçti. Uzun OK (WebView tuş olayıyla) detay açtı; ADB Geri ile tam aynı kart adresine odak döndü. **Son aramalar** girdisi ADB OK ile aynı gerçek sonucu yeniden getirdi.
+- Görev 03 öncesi Beko ekran görüntüsü (1920 × 1080): gerçek **The Mentalist** kartına ADB Aşağı ile odaklanınca beyaz çerçeve göründü (4 CSS px, cihaz ölçeği 2×, kart ölçeği 1,06). Aynı görüntüde üst çubukta **Canlı TV** ve **Ara** etiketleri kırpılıyordu. WebView görünürlük denetimi de altı etiketten yalnızca ilk dördünün bütünüyle görünür olduğunu doğruladı. Düzeltme: TV sekmelerine ayrı satır.
+- Görev 03 sonrası aynı Beko’da ARMv7 `.dev` APK başarıyla güncellendi (SHA‑256 `72fd998c2fc75b2f4fa07cce73bef94e2f7f606f31d56816a2f667edaf52772c`). Asıl paket `lastUpdateTime=2026-12-05 02:13:32` olarak kaldı. Aynı görünürlük denetimi şimdi **6/6** etiketi tam görünür buldu. ADB Sağ ile tüm sekmeler gezildi; OK ile **Ara** açıldı. Son aramalardan **The Mentalist** tekrar arandı; klavye Geri ile kapatıldıktan sonra Aşağı karta odaklandı. Fiziksel TV ekran yakalamalarında sekme ve gerçek sonuç kartının beyaz odak çerçevesi görüldü. TypeScript, web derlemesi ve `git diff --check` geçti; Astryx 14 geçer / 2 uyarı / 0 hata.
+
 ### Android telefon emülatörü — Android 14, x86_64
 
 - Güncel `com.ozgurceizle.app.dev` APK’sı başarıyla güncellendi (77.970.329 bayt, SHA‑256 `bdfda85a55cdb1b6e745c9268b5baf098fa44cd432749f428c666d596ffad2fc`). APK’daki x86_64 kitaplık güncel derleme çıktısıyla aynı. WebView 113.0.5672.136.
