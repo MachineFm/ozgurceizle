@@ -13,7 +13,7 @@
 - [x] 06 — Telefon veri tasarrufu (afiş ve video).
 
 ### Oynatma
-- [ ] 07 — Oynatma hatasında aynı bölüm ve dakika ile başka kaynak dene. Fiziksel Beko, sabit S01E01 girdileri (toplam / çekirdek çözüm / HLS kaynak): The Mentalist **30738 / 30277 ms / 1**; Prison Break **20375 / 20085 ms / 1**; Lost **12906 / 12046 ms / 2**; House **19960 / 19794 ms / 1**. Üç tek kaynaklı koşuda DiziYou ön yoklaması tek başına **8915–14504 ms** sürdü; Lost’ta iki başarılı yoklama **750 / 887 ms**. Paralel aday kabul edilmedi. Ayrı çalışma ağacında isteğe bağlı Tauri yedek komutu üç hedefli testten ve tam Rust koşusundan geçti (114 geçti, 3 atlandı): tam sezon/bölüm, denenmiş sağlayıcıları dışlama, ana önbelleğe dokunmama, varsayılan 8 sn ve en çok 15 sn toplam bütçe. Gerçek katalog karşılaştırması, Web API/oynatıcı entegrasyonu ve fiziksel Beko’da aynı konumdan geçiş açık.
+- [ ] 07 — Oynatma hatasında aynı bölüm ve dakika ile başka kaynak dene. Fiziksel Beko, sabit S01E01 girdileri (toplam / çekirdek çözüm / HLS kaynak): The Mentalist **30738 / 30277 ms / 1**; Prison Break **20375 / 20085 ms / 1**; Lost **12906 / 12046 ms / 2**; House **19960 / 19794 ms / 1**. Üç tek kaynaklı koşuda DiziYou ön yoklaması tek başına **8915–14504 ms** sürdü; Lost’ta iki başarılı yoklama **750 / 887 ms**. Paralel aday kabul edilmedi. Ayrı çalışma ağacında isteğe bağlı Tauri yedek komutu üç hedefli testten ve tam Rust koşusundan geçti (114 geçti, 3 atlandı): tam sezon/bölüm, denenmiş sağlayıcıları dışlama, ana önbelleğe dokunmama, varsayılan 8 sn ve en çok 15 sn toplam bütçe. Masaüstü arka ucunda aynı gerçek S01E01 girdilerinin her biri için 15 sn bütçeyle bir doğrulanmış yedek döndü: The Mentalist **829 / 11576 ms**, Prison Break **853 / 5261 ms**, Lost **2470 / 1257 ms**, House **1116 / 7438 ms** (ana çözüm / yedek çözüm, her başlığa bir canlı ağ ölçümü). Ana çözüm her seferinde bir kaynak döndürdü; bu süreler Beko ölçümüyle kıyaslanamaz ve 8 sn varsayılan bütçede aynı kapsama ulaşıldığını göstermez. Web API/oynatıcı entegrasyonu ve fiziksel Beko’da aynı konumdan geçiş açık.
 - [ ] 08 — Bağlantı gelince aynı konumdan devam et. WebView ve Media3 için ağ yokken kaynak değiştirmeden konumu tutan ve ağ döndüğünde bir kez deneyen yerel uygulama hazır; Android emülatöründe WebView’de The Mentalist S01E01 için bağlantı kesintisi simüle edildi (28 medya isteği engellendi); bağlantı dönünce ilk kare 48,000 → 47,988 sn konumunda ve 1920 px genişlikte geldi. Media3 emülatöründe gerçek Wi-Fi/mobil veri kesintisi sonrası `source=0` aynı **712955 ms** konumundan yeniden başladı, **716748 ms** seviyesine ilerledi ve SurfaceFlinger yeni kare gösterdi; ilk kare **5651 ms**. Wi-Fi ve mobil veri geri yüklendi. Fiziksel Beko kabul testi bekleniyor.
 - [ ] 09 — Önizlenebilir kaynak hata raporu. WebView’de güvenli önizleme uygulandı: içerik adı ve adres olmadan üç satır gösterilir; yalnızca başarılı açık onaydan sonra kaynak işaretlenir. Üç WebView metin testi ve TypeScript geçti. Chrome TV düzeninde güvenli metin, başlangıç odağı, yön/OK, Escape, başarısız ve gecikmeli pano işlemleri doğrulandı. Aynı metni üreten Media3 biçimleyicisi üç JUnit testini geçti; yerel iletişim kutusu ve gerçek Beko kumanda akışı açık.
 - [ ] 10 — TV ve telefonda ayrı kaynak sırası, gizleme ve sıfırlama. Ayarlar TV ve telefon için ayrı saklanıyor; yayın listesindeki açık sıralama sağlık/ses sıralamasından sonra uygulanır. Beş tercih testi geçti. Tarayıcı TV/telefon düzenlerinde sıralama, gizleme, yeniden açma, ayrı sıfırlama ve TV’de yön/OK ile anahtar değiştirme doğrulandı (örnek katalog, oynatma kabulü değil). Arka uçta `providerId` eski yanıtlarla uyumlu; birleştirme ve proxy dönüşümünde korunuyor (Rust: 117 geçti, 3 atlandı). Gerçek cihaz akışı açık.
@@ -37,11 +37,11 @@
 - [ ] 26 — Doğrulanmış zaman bilgisiyle jenerik atlama.
 
 ### Canlı TV
-- [ ] 27 — Son iki kanal arasında tek tuşla geçiş.
-- [ ] 28 — Favori kanal sıralama.
-- [ ] 29 — Yayın rehberinde Şimdi / Sırada.
-- [ ] 30 — Yayın rehberinden program hatırlatıcısı.
-- [ ] 31 — TV açılış ekranı seçimi.
+- [ ] 27 — Son iki kanal arasında tek tuşla geçiş. WebView `MediaLast` ve `Backspace` dinliyor; fiziksel Son Kanal tuşunun eşlemesi ve A → B → A → B doğrulaması açık.
+- [ ] 28 — Favori kanal sıralama. Paylaşılan saklama ve telefon kontrolleri var; TV favori rayında kumandayla taşıma ve yeniden açınca sıra testi açık.
+- [ ] 29 — Yayın rehberinde Şimdi / Sırada. Telefon kartı ve rehberi mevcut; TV satırlarında ortak program verisini gösterme ve program değişim sınırını doğrulama açık.
+- [ ] 30 — Yayın rehberinden program hatırlatıcısı. Telefon rehberi hatırlatıcı kuruyor ve uygulama açıkken uyarıyor; TV rehberine ve uyarı akışına bağlanacak.
+- [ ] 31 — TV açılış ekranı seçimi. TV her zaman Ana Sayfa ile açılıyor; seçenek TV ayarlarına eklenecek, varsayılan Ana Sayfa kalacak.
 
 ### Profiller ve cihazlar arası kullanım
 - [ ] 32 — Listeler, geçmiş ve tercihlerin yedekleme ve geri yüklemesi.
