@@ -311,10 +311,10 @@ export function useOzgurceizle() {
   );
 
   /**
-   * Tek tuşla oynatma (TV'de kartta OK): kaynak seçici açılmaz, ilk kaynak
-   * başlar (oynatıcı açılmazsa sıradakine kendisi geçer). Film kaldığı
-   * yerden, dizi kalınan ya da sıradaki bölümden, hiç izlenmediyse ilk
-   * bölümden açılır. Bölüm listesi alınamazsa dizi penceresine düşülür.
+   * TV'de kartta OK filmi veya tek kaynaklı diziyi doğrudan oynatır.
+   * Dizi bölümünde birden fazla kaynak varsa dublaj/altyazı seçimi sunulur.
+   * Dizi kalınan/sıradaki bölümden, hiç izlenmediyse ilk bölümden açılır.
+   * Bölüm listesi alınamazsa dizi penceresine düşülür.
    */
   const playDirect = useCallback(
     async (item: MediaItem) => {
@@ -353,7 +353,11 @@ export function useOzgurceizle() {
         setLoadingEpisodeUrl(episode.url);
         const stream = await api.episodeStream(show, episode);
         if (id !== extractId.current) return;
-        startPlayer(label, stream, {mediaUrl: episode.url, series: show, episode});
+        if (playableSources(stream).length > 1) {
+          setPicker({title: label, mediaUrl: episode.url, stream, isLoading: false, item: show, series: show, episode});
+        } else {
+          startPlayer(label, stream, {mediaUrl: episode.url, series: show, episode});
+        }
       } catch (err) {
         if (id !== extractId.current) return;
         showToast({body: `Oynatılamadı: ${errorText(err)}`, type: 'error'});
@@ -373,10 +377,12 @@ export function useOzgurceizle() {
 
   const chooseSource = useCallback((index: number) => {
     const current = pickerRef.current;
-    setPicker(null);
     if (!current?.stream) return;
+    const selected = playableSources(current.stream)[index];
+    if (!selected) return;
+    setPicker(null);
     setStatus(`${current.title} oynatılıyor`);
-    if (current.series) rememberAudio(current.series.url, playableSources(current.stream)[index]);
+    if (current.series) rememberAudio(current.series.url, selected);
     // Android phones and TVs play in the native player; elsewhere the web player opens.
     const history = {item: current.item, episode: current.episode};
     if (isLimitReached(showToast)) return;

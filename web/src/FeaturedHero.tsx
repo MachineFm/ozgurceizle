@@ -221,7 +221,7 @@ export function FeaturedHero({
                       : progress > 0
                         ? `OK: kaldığın yerden devam (%${Math.round(progress * 100)}) • Basılı tut: kaynaklar`
                         : isSeries
-                          ? 'OK: ilk bölümü oynat • Basılı tut: bölümler'
+                          ? 'OK: izle / kaynak seç • Basılı tut: bölümler'
                           : 'OK: oynat • Basılı tut: kaynaklar'}
                   </Text>
                 </HStack>
