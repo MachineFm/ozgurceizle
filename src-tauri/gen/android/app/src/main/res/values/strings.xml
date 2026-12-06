@@ -1,4 +1,12 @@
 <resources>
     <string name="app_name">"Özgürce İzle"</string>
     <string name="main_activity_title">"Özgürce İzle"</string>
+    <string name="player_audio_button">Ses dili ▾</string>
+    <string name="player_audio_title">Ses dili seç</string>
+    <string name="player_audio_auto">Otomatik</string>
+    <string name="player_audio_auto_current">Otomatik (%1$s)</string>
+    <string name="player_audio_track">Ses parçası %1$d</string>
+    <string name="player_audio_track_detail">%1$s (%2$s)</string>
+    <string name="player_audio_duplicate">%1$s — %2$d</string>
+    <string name="player_audio_close">Kapat</string>
 </resources>

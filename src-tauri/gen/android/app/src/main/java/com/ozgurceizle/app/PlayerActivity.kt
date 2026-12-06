@@ -40,6 +40,9 @@ import androidx.media3.common.MediaMetadata
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.TrackGroup
+import androidx.media3.common.TrackSelectionOverride
+import androidx.media3.common.Tracks
 import androidx.media3.common.VideoSize
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultHttpDataSource
@@ -49,6 +52,7 @@ import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.ui.PlayerView
 import org.json.JSONArray
 import org.json.JSONObject
+import java.util.Locale
 
 /**
  * Native player for Android phones and TVs (Media3 / ExoPlayer). The web
@@ -84,6 +88,8 @@ class PlayerActivity : Activity() {
   private var titleView: TextView? = null
   private var subtitleView: TextView? = null
   private var sourceButton: Button? = null
+  private var audioButton: Button? = null
+  private var audioDialog: AlertDialog? = null
   private var nextButton: Button? = null
   private var pipButton: ImageButton? = null
   private var seekBadge: TextView? = null
@@ -223,6 +229,10 @@ class PlayerActivity : Activity() {
       }
     }
 
+    audioButton = playerView.findViewById<Button>(R.id.player_audio_btn)?.apply {
+      setOnClickListener { showAudioMenu() }
+    }
+
     nextButton = playerView.findViewById<Button>(R.id.player_next_btn)?.apply {
       if (nextTitle != null) {
         visibility = View.VISIBLE
@@ -296,6 +306,7 @@ class PlayerActivity : Activity() {
     // The small window shows the video only; its own buttons come from the system.
     playerView.useController = !isInPictureInPictureMode
     if (isInPictureInPictureMode) {
+      audioDialog?.dismiss()
       playerView.hideController()
     } else {
       hideSystemBars()
@@ -324,6 +335,94 @@ class PlayerActivity : Activity() {
         }
       }
       .setNegativeButton("Kapat", null)
+      .show()
+  }
+
+  private data class AudioTrack(val group: TrackGroup, val index: Int, val label: String)
+
+  private fun audioTracks(tracks: Tracks): List<AudioTrack> = buildList {
+    val displayLocale = Locale.forLanguageTag("tr")
+    for (group in tracks.groups) {
+      if (group.type != C.TRACK_TYPE_AUDIO) continue
+      for (i in 0 until group.length) {
+        if (!group.isTrackSupported(i)) continue
+        val format = group.getTrackFormat(i)
+        val language = format.language?.takeIf { it.isNotBlank() && !it.equals("und", ignoreCase = true) }
+          ?.let { tag -> Locale.forLanguageTag(tag).getDisplayName(displayLocale).ifBlank { tag } }
+        val label = format.label?.takeIf { it.isNotBlank() }
+        val name = when {
+          language != null && label != null && !label.equals(language, ignoreCase = true) ->
+            getString(R.string.player_audio_track_detail, language, label)
+          else -> label ?: language ?: getString(R.string.player_audio_track, size + 1)
+        }
+        add(AudioTrack(group.mediaTrackGroup, i, name))
+      }
+    }
+  }
+
+  private fun updateAudioControl(tracks: Tracks) {
+    val button = audioButton ?: return
+    val visible = audioTracks(tracks).size > 1
+    val hadFocus = button.hasFocus()
+    button.visibility = if (visible) View.VISIBLE else View.GONE
+    val timeBar = playerView.findViewById<View>(androidx.media3.ui.R.id.exo_progress)
+    timeBar?.nextFocusDownId = if (visible) button.id else View.NO_ID
+    if (!visible) {
+      audioDialog?.dismiss()
+      if (hadFocus && timeBar?.requestFocus() != true) playPauseButton?.requestFocus()
+    }
+  }
+
+  /** Switches a track on the current media item without changing source, position or play state. */
+  private fun showAudioMenu() {
+    val exo = player ?: return
+    if (audioDialog != null) return
+    val tracks = exo.currentTracks
+    val choices = audioTracks(tracks)
+    if (choices.size < 2) return
+
+    val counts = choices.groupingBy { it.label }.eachCount()
+    val occurrences = mutableMapOf<String, Int>()
+    val labels = choices.map { track ->
+      if (counts.getValue(track.label) == 1) track.label else {
+        val number = (occurrences[track.label] ?: 0) + 1
+        occurrences[track.label] = number
+        getString(R.string.player_audio_duplicate, track.label, number)
+      }
+    }
+    val params = exo.trackSelectionParameters
+    val overrideIndex = choices.indexOfFirst { track ->
+      params.overrides[track.group]?.trackIndices?.contains(track.index) == true
+    }
+    val selectedIndex = choices.indexOfFirst { track ->
+      tracks.groups.any { it.mediaTrackGroup == track.group && it.isTrackSelected(track.index) }
+    }
+    val automatic = if (overrideIndex < 0 && selectedIndex >= 0) {
+      getString(R.string.player_audio_auto_current, labels[selectedIndex])
+    } else getString(R.string.player_audio_auto)
+    audioDialog = AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+      .setTitle(R.string.player_audio_title)
+      .setSingleChoiceItems((listOf(automatic) + labels).toTypedArray(), overrideIndex + 1) { dialog, which ->
+        dialog.dismiss()
+        // A manifest update can change the groups while the menu is open.
+        if (audioTracks(exo.currentTracks) != choices) return@setSingleChoiceItems
+        val builder = exo.trackSelectionParameters.buildUpon()
+        if (which == 0) {
+          builder.clearOverridesOfType(C.TRACK_TYPE_AUDIO)
+        } else {
+          val track = choices[which - 1]
+          builder.setOverrideForType(TrackSelectionOverride(track.group, listOf(track.index)))
+        }
+        exo.trackSelectionParameters = builder.build()
+      }
+      .setNegativeButton(R.string.player_audio_close, null)
+      .setOnDismissListener {
+        audioDialog = null
+        if (!stopped && !inPip && !isFinishing && !isDestroyed && audioButton?.visibility == View.VISIBLE) {
+          playerView.showController()
+          audioButton?.requestFocus()
+        }
+      }
       .show()
   }
 
@@ -442,6 +541,7 @@ class PlayerActivity : Activity() {
         }
       }
 
+      override fun onTracksChanged(tracks: Tracks) = updateAudioControl(tracks)
       override fun onPlayerError(error: PlaybackException) = recover(error)
       override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) = updatePip()
       override fun onVideoSizeChanged(videoSize: VideoSize) {
@@ -491,7 +591,13 @@ class PlayerActivity : Activity() {
     retriedSame = false
     sourceButton?.text = sourceLabel()
     subtitleView?.text = sources.getOrNull(i)?.label.orEmpty()
+    updateAudioControl(Tracks.EMPTY)
     exo.setMediaItem(mediaItemFor(sources[i]), startMs.coerceAtLeast(0))
+    // Overrides refer to groups in one source; a new source starts with the normal preference.
+    val params = exo.trackSelectionParameters
+    if (params.overrides.values.any { it.type == C.TRACK_TYPE_AUDIO }) {
+      exo.trackSelectionParameters = params.buildUpon().clearOverridesOfType(C.TRACK_TYPE_AUDIO).build()
+    }
     exo.prepare()
     exo.play()
   }
@@ -614,6 +720,8 @@ class PlayerActivity : Activity() {
       runCatching { unregisterReceiver(pipReceiver) }
       pipReceiverRegistered = false
     }
+    audioDialog?.dismiss()
+    audioDialog = null
     player?.release()
     player = null
   }
