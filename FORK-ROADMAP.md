@@ -5,7 +5,7 @@
 ## Uygulama sırası
 
 ### Temel deneyim
-- [ ] 01 — TV ve telefon açılış, afiş, gezinme ve ilk görüntü ölçümü; performans iyileştirmesi. Kurulu orijinal ile güncel `.dev` için ortak yöntemle Activity açılışı ve ilk görünür katalog kartı ayrı ölçülecek. Orijinalde WebView CDP veya native ilk-kare kaydı yoksa eşdeğer ilk-kare süresi ölçülemedi olarak kalır; pencere odağı video kanıtı değildir.
+- [ ] 01 — TV ve telefon açılış, afiş, gezinme ve ilk görüntü ölçümü; performans iyileştirmesi. Kurulu orijinal ile güncel `.dev` için ortak yöntemle Activity açılışı ve ilk görünür katalog kartı ayrı ölçülecek. Orijinalde WebView CDP veya native ilk-kare kaydı yoksa eşdeğer ilk-kare süresi ölçülemedi olarak kalır; pencere odağı video kanıtı değildir. Karşılaştırma betiği hazır; Beko’da ilk denemede `.dev` paket sorgusu, ikinci denemede ADB `get-state` süresi doldu. İki paket de başlatılmadı. Bağlantı kararlı olduğunda kısa bir eşleştirilmiş deneme yapılacak.
 - [x] 02 — TV kumandası: kart odağını geri yükle ve son aramalara erişim sağla.
 - [x] 03 — TV okunabilirliği ve belirgin odak.
 - [ ] 04 — Telefonda daha kısa gezinme; geri dönünce arama ve kaydırma konumunu koru.
@@ -34,7 +34,7 @@
 - [ ] 23 — İzlenmeyen bölüm görsellerini ve özetlerini gizleme. Dizi ayrıntısı ve oynatıcı bölüm listesinde ortak tercih ve izlenme kontrolü gerekli.
 - [ ] 24 — İptal edilebilir sonraki bölüm geri sayımı. WebView (10 sn) ve Media3 TV (8 sn) mevcut; iptal, kendiliğinden geçiş ve fiziksel cihaz akışı doğrulanacak.
 - [ ] 25 — Uyku zamanlayıcısı; otomatik bölüm geçişine üstün gelir.
-- [ ] 26 — Doğrulanmış zaman bilgisiyle jenerik atlama.
+- [ ] 26 — Doğrulanmış zaman bilgisiyle jenerik atlama. Yerel düzeltme kısa/geçersiz şablonu ve iz dışı örnekleri reddediyor; yedi parmak izi testi ve TypeScript geçti. Aynı 5 sn başlangıca sahip farklı bitiş ve tekrarlanan ses hâlâ yanlış aday üretebilir; şablon eşleşmesi doğrulanmış bitiş sayılmayacak.
 
 ### Canlı TV
 - [ ] 27 — Son iki kanal arasında tek tuşla geçiş. WebView `MediaLast` ve `Backspace` dinliyor; fiziksel Son Kanal tuşunun eşlemesi ve A → B → A → B doğrulaması açık.
