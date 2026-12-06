@@ -18,6 +18,8 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
+import android.util.Log
 import android.util.Rational
 import android.view.KeyEvent
 import android.view.View
@@ -429,7 +431,17 @@ class PlayerActivity : Activity() {
       .setPreferredTextLanguages("tr")
     if (maxHeight > 0) params.setMaxVideoSize(Int.MAX_VALUE, maxHeight)
     exo.trackSelectionParameters = params.build()
+    val playerCreatedAt = SystemClock.elapsedRealtime()
     exo.addListener(object : Player.Listener {
+      private var reportedFirstFrame = false
+
+      override fun onRenderedFirstFrame() {
+        if (BuildConfig.DEBUG && !reportedFirstFrame) {
+          reportedFirstFrame = true
+          Log.i("OzgurceizlePerf", "First video frame: ${SystemClock.elapsedRealtime() - playerCreatedAt} ms after player creation")
+        }
+      }
+
       override fun onPlayerError(error: PlaybackException) = recover(error)
       override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) = updatePip()
       override fun onVideoSizeChanged(videoSize: VideoSize) {
