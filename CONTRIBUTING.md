@@ -51,8 +51,9 @@ TV'deki APK farklı bir anahtarla imzalanmışsa uygulamayı kaldırma. PowerShe
 
 ```powershell
 $env:OZGURCEIZLE_SIDE_BY_SIDE = '1'
+$env:CARGO_PROFILE_DEV_STRIP = 'debuginfo'
 npm run tauri -- android build --debug --target armv7 --apk
-Remove-Item Env:OZGURCEIZLE_SIDE_BY_SIDE
+Remove-Item Env:OZGURCEIZLE_SIDE_BY_SIDE, Env:CARGO_PROFILE_DEV_STRIP
 ```
 
 Kurulumdan önce `aapt dump badging <apk>` çıktısında `com.ozgurceizle.app.dev` ve TV'nin ABI'sini doğrula. Bu paket ayrı uygulama verisi kullanır; mevcut kurulumun ayarlarını taşımaz. x86_64 telefon emülatörü için `--target x86_64` kullan. Normal sürüm için bu ortam değişkenini ayarlama.

@@ -86,6 +86,8 @@ interface FocusCandidate {
 function candidates(scope: ParentNode): FocusCandidate[] {
   const all = new Map<HTMLElement, DOMRect>();
   for (const el of scope.querySelectorAll<HTMLElement>(FOCUSABLE)) {
+    // Retain the accessibility shortcut for Tab, but don't land on its full-width box with a D-pad.
+    if (usesTvLayout && el.matches('[data-testid="skip-to-content"]')) continue;
     const rect = visibleRect(el);
     if (rect) all.set(el, rect);
   }
