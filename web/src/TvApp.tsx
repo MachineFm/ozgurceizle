@@ -17,12 +17,10 @@ import {Skeleton} from '@astryxdesign/core/Skeleton';
 import {EmptyState} from '@astryxdesign/core/EmptyState';
 import {Banner} from '@astryxdesign/core/Banner';
 import {Button} from '@astryxdesign/core/Button';
-import {IconButton} from '@astryxdesign/core/IconButton';
 import {
   ArrowsLeftRight,
   Broadcast,
   FilmSlate,
-  GearSix,
   House,
   Shuffle,
   ListBullets,
@@ -43,7 +41,6 @@ import {reloadSettings} from './settings';
 import {useMetaVersion} from './meta';
 import {useTmdbLookupVersion} from './artwork';
 
-const SettingsDialog = lazy(() => import('./SettingsDialog').then(m => ({default: m.SettingsDialog})));
 const DetailPage = lazy(() => import('./DetailPage').then(m => ({default: m.DetailPage})));
 const PersonPage = lazy(() => import('./PersonPage').then(m => ({default: m.PersonPage})));
 
@@ -289,7 +286,6 @@ export function TvApp() {
   }, []);
   useEffect(() => () => window.clearTimeout(focusTimer.current), []);
   const [isTransferOpen, setIsTransferOpen] = useState(false);
-  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const lists = useLists();
   const filledLists = useMemo(
     () => lists.filter(l => l.entries.length > 0).map(l => ({list: l, items: listItems(l, catalog)})),
@@ -548,14 +544,6 @@ export function TvApp() {
                   onClick={() => setIsTransferOpen(true)}
                 />
                 <ProfileSwitcher size="lg" />
-                <IconButton
-                  label="Ayarlar"
-                  tooltip="Ayarlar"
-                  icon={<Icon icon={GearSix} />}
-                  variant="ghost"
-                  size="lg"
-                  onClick={() => setIsSettingsOpen(true)}
-                />
                 <Text type="large" color="secondary" hasTabularNumbers>
                   {clock}
                 </Text>
@@ -589,11 +577,6 @@ export function TvApp() {
       />
 
       {isTransferOpen && <TransferDialog onClose={() => setIsTransferOpen(false)} />}
-      {isSettingsOpen && (
-        <Suspense fallback={null}>
-          <SettingsDialog providers={zs.providers} catalog={catalog} onClose={() => setIsSettingsOpen(false)} />
-        </Suspense>
-      )}
 
       {/* Oynatıcı açıkken sayfa gizlenir, kapanınca kaldığı yerden döner. */}
       {topPage && !zs.player && (
