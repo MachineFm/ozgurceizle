@@ -73,4 +73,12 @@
 - Fiziksel Beko'da **ATV** canlı yayını WebView oynatıcısında doğrulandı: 1920 × 1080, `readyState=4`, hata yok; iki örnekte oynatma zamanı 2723,33 → 2724,93 sn, video kare sayacı 1836 → 1876. İlk ölçüm betiği yalnızca yerel `PlayerActivity` logunu beklediği için yanlış negatif verdi. Bu ilk kontrol oynatmanın sürdüğünü kanıtladı.
 - Aynı ARMv7 `.dev` yapısında **ATV** için üç tekrar: ADB kumanda OK olayı WebView’e ulaştıktan sonra ilk gözlenen video karesi 6092 / 6625 / 5453 ms (medyan **6092 ms**, 1920 × 1080). Ölçüm `requestVideoFrameCallback` ile alındı; kare sayaçları sırasıyla 2 / 1 / 1. Bu ölçüm, uygulama açıkken kanalın yeniden başlatılması içindir; soğuk uygulama açılışı, yerel oynatıcı veya önceki sürüm ile karşılaştırma değildir.
 - Beko ARMv7 `.dev` kumanda testi: ADB yön tuşuyla `home → movie → series → anime → live → search` doğrulandı. **The Mentalist** gerçek katalogda iki kart döndürdü. Android klavyesi açıkken Aşağı klavyede kaldı; Geri ile klavyeyi kapattıktan sonra Aşağı karta geçti. Uzun OK (WebView tuş olayıyla) detay açtı; ADB Geri ile tam aynı kart adresine odak döndü. **Son aramalar** girdisi ADB OK ile aynı gerçek sonucu yeniden getirdi.
+### Android telefon emülatörü — Android 14, x86_64
+
+- Güncel `com.ozgurceizle.app.dev` APK’sı başarıyla güncellendi (77.970.329 bayt, SHA‑256 `bdfda85a55cdb1b6e745c9268b5baf098fa44cd432749f428c666d596ffad2fc`). APK’daki x86_64 kitaplık güncel derleme çıktısıyla aynı. WebView 113.0.5672.136.
+- Üç soğuk Activity açılışı başarılı: **1816 / 2306 / 1412 ms** (`TotalTime`, medyan **1816 ms**). 32 kartın bulunduğu telefon düzeni her denemede gözlendi: WebView gezinme başlangıcından **8427 / 1991 / 1759 ms**, ADB çağrısının başlangıcından **18285 / 4861 / 3770 ms**. Bunlar ilk gözlem süreleri; DevTools bağlanma ve sorgu gecikmesi içerir. İlk kurulum değil; `.dev` verisi korunarak güncellendi.
+- Üç deneme sırasında yeni uygulama ANR kaydı yoktu. Sonraki pencere kontrolünde emülatörün `com.android.systemui` ANR uyarısı görüldü; uygulama ANR’siyle aynı şey değildir. Önceki emülatör koşusu farklı paketle yapıldığı için bu sonuçlar tek başına hız kazanımı kanıtı değildir. Fiziksel telefon hâlâ doğrulanmadı.
+
+### Ortak kontroller
+
 - Son doğrulama: TypeScript, web derlemesi ve Rust tüm hedef kontrolü geçti; Astryx 14 geçer / 2 uyarı / 0 hata, Rust kitaplık testleri 111 geçti / 0 hata / 3 atlandı. Telefon genişliğinde ekran dışındaki afiş sorguları daha yakına kadar erteleniyor; cihaz performans iddiası için ölçüm bekliyor.
