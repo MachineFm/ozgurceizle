@@ -419,6 +419,16 @@ export function App() {
   );
 
   const searchBox = useRef<HTMLElement | null>(null);
+  const mobileLists = useRef<HTMLDivElement | null>(null);
+  const showMobileLists = useRef(false);
+  useEffect(() => {
+    if (!isMobileNavOpen || !showMobileLists.current) return;
+    const frame = requestAnimationFrame(() => {
+      showMobileLists.current = false;
+      mobileLists.current?.scrollIntoView({block: 'nearest'});
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [isMobileNavOpen]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (player || series) return;
@@ -673,7 +683,7 @@ export function App() {
                 {moreSections.map(({target, label, icon}) => mobileNavItem(target, label, icon))}
               </SideNavSection>
               <Divider />
-              <SideNavSection title={t('nav.lists')}>
+              <SideNavSection ref={mobileLists} title={t('nav.lists')}>
                 {lists.map(list => (
                   <SideNavItem
                     key={list.id}
@@ -700,6 +710,7 @@ export function App() {
               </SideNavSection>
               <Divider />
               <SideNavSection title={t('action.settings')}>
+                {isPhone && <ProfileSwitcher />}
                 <SideNavItem
                   label={t('action.wizard')}
                   icon={<Icon icon={MagicWand} />}
@@ -835,17 +846,14 @@ export function App() {
                 <IconButton label={t('nav.home')} variant="ghost" icon={<Icon icon={House} />} onClick={() => goTo('discover')} />
               )}
               {usesMobileNav && (
-                <DropdownMenu
-                  button={{
-                    label: t('nav.lists'),
-                    'aria-label': t('nav.lists'),
-                    variant: activeList && !isSearchView ? 'secondary' : 'ghost',
-                    isIconOnly: true,
-                    icon: <Icon icon={ListBullets} />,
+                <IconButton
+                  label={t('nav.lists')}
+                  variant={activeList && !isSearchView ? 'secondary' : 'ghost'}
+                  icon={<Icon icon={ListBullets} />}
+                  onClick={() => {
+                    showMobileLists.current = true;
+                    setIsMobileNavOpen(true);
                   }}
-                  hasChevron={false}
-                  menuWidth={240}
-                  items={listMenuItems}
                 />
               )}
               {usesMobileNav && (
@@ -863,7 +871,7 @@ export function App() {
                   }}
                 />
               )}
-              {party.status === 'connected' && (
+              {!isPhone && party.status === 'connected' && (
                 <Button
                   label={party.peerName || 'Birlikte İzle'}
                   tooltip="Birlikte İzle"
@@ -873,15 +881,17 @@ export function App() {
                   onClick={() => setIsPartyOpen(true)}
                 />
               )}
-              <Button
-                label={t('action.settings')}
-                tooltip={t('action.settings')}
-                variant="ghost"
-                isIconOnly
-                icon={<Icon icon={GearSix} />}
-                onClick={() => setIsSettingsOpen(true)}
-              />
-              <ProfileSwitcher />
+              {!isPhone && (
+                <Button
+                  label={t('action.settings')}
+                  tooltip={t('action.settings')}
+                  variant="ghost"
+                  isIconOnly
+                  icon={<Icon icon={GearSix} />}
+                  onClick={() => setIsSettingsOpen(true)}
+                />
+              )}
+              {!isPhone && <ProfileSwitcher />}
             </HStack>
           }
         />

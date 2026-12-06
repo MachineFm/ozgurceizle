@@ -78,6 +78,7 @@
 - Güncel `com.ozgurceizle.app.dev` APK’sı başarıyla güncellendi (77.970.329 bayt, SHA‑256 `bdfda85a55cdb1b6e745c9268b5baf098fa44cd432749f428c666d596ffad2fc`). APK’daki x86_64 kitaplık güncel derleme çıktısıyla aynı. WebView 113.0.5672.136.
 - Üç soğuk Activity açılışı başarılı: **1816 / 2306 / 1412 ms** (`TotalTime`, medyan **1816 ms**). 32 kartın bulunduğu telefon düzeni her denemede gözlendi: WebView gezinme başlangıcından **8427 / 1991 / 1759 ms**, ADB çağrısının başlangıcından **18285 / 4861 / 3770 ms**. Bunlar ilk gözlem süreleri; DevTools bağlanma ve sorgu gecikmesi içerir. İlk kurulum değil; `.dev` verisi korunarak güncellendi.
 - Üç deneme sırasında yeni uygulama ANR kaydı yoktu. Sonraki pencere kontrolünde emülatörün `com.android.systemui` ANR uyarısı görüldü; uygulama ANR’siyle aynı şey değildir. Önceki emülatör koşusu farklı paketle yapıldığı için bu sonuçlar tek başına hız kazanımı kanıtı değildir. Fiziksel telefon hâlâ doğrulanmadı.
+- ATV oynatma denemesi, emülatörün 393 CSS px genişliğinde menü düğmesi ekran dışında kaldığı için kanala ulaşamadı. DOM ölçümü: menü düğmesi x=610–642; menü kapalıyken üst çubuğun liste açılır menüsüne ait 240 px genişliğindeki öğe yatay yer kaplıyordu. Bu yüzden yalnızca sayfanın `scrollWidth` değerini ölçmek yeterli değil. Mobil kısayolları sadeleştiren düzeltme için APK hazırlanıyor; cihazdaki doğrulama bekliyor.
 
 ### Ortak kontroller
 
