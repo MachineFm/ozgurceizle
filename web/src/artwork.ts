@@ -529,7 +529,9 @@ export function useNearViewport<T extends Element>(): [RefObject<T | null>, bool
           observer.disconnect();
         }
       },
-      {rootMargin: '400px'},
+      // Rails can contain many cards; on phones, avoid resolving an entire screenful
+      // of TMDB art before the user can reach it.
+      {rootMargin: window.matchMedia('(max-width: 560px)').matches ? '180px' : '400px'},
     );
     observer.observe(el);
     return () => observer.disconnect();
