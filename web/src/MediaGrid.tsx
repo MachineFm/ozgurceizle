@@ -24,6 +24,7 @@ import {isUpcomingItem, tmdbImage, useArtwork, useNearViewport} from './artwork'
 import {useEpisodeStill} from './tmdbData';
 import {useMetaGenres} from './meta';
 import {useCardSizes} from './settings';
+import {useMobileDataSaver} from './mobileDataSaver';
 import {useMediaQuery} from '@astryxdesign/core/hooks';
 import styles from './card.module.css';
 
@@ -129,7 +130,8 @@ export const MediaCard = memo(function MediaCard({
   width?: number;
 }) {
   const [failedPoster, setFailedPoster] = useState<string | null>(null);
-  const poster = item.poster && item.poster !== failedPoster ? item.poster : null;
+  const dataSaver = useMobileDataSaver();
+  const poster = !dataSaver && item.poster && item.poster !== failedPoster ? item.poster : null;
   const meta = caption ?? [item.year, item.mediaType === 'series' ? 'Dizi' : 'Film'].filter(Boolean).join(' • ');
   const watch = watchState(useHistoryEntry(item));
   const newEpisodes = newEpisodeCount(useFollowState(item.mediaType === 'series' ? item : null));
@@ -241,11 +243,13 @@ export const BackdropCard = memo(function BackdropCard({
   onFocusItem?: (item: MediaItem) => void;
 }) {
   const [frameRef, isNear] = useNearViewport<HTMLDivElement>();
-  const art = useArtwork(item, isNear);
-  const still = tmdbImage(useEpisodeStill(episode ? item : null, episode?.season ?? null, episode?.episode ?? null, isNear), 'w780');
+  const dataSaver = useMobileDataSaver();
+  const loadArtwork = isNear && !dataSaver;
+  const art = useArtwork(item, loadArtwork);
+  const still = tmdbImage(useEpisodeStill(episode ? item : null, episode?.season ?? null, episode?.episode ?? null, loadArtwork), 'w780');
   const [failures, setFailures] = useState<{itemUrl: string; urls: string[]} | null>(null);
   const failedUrls = failures?.itemUrl === item.url ? failures.urls : [];
-  const image = [still, art?.backdrop, item.poster].find(url => url && !failedUrls.includes(url));
+  const image = dataSaver ? undefined : [still, art?.backdrop, item.poster].find(url => url && !failedUrls.includes(url));
   // Tür etiketi: sitelerin sayfalarından okunan türlerin ilk ikisi (okundukça gelir).
   const genres = useMetaGenres(item);
   const watch = watchState(useHistoryEntry(item));

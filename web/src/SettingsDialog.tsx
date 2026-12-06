@@ -23,6 +23,7 @@ import {errorText} from './api';
 import {useT} from './i18n';
 import {alwaysAskProfile, setAlwaysAskProfile} from './profiles';
 import {updateSettings, useSettings} from './settings';
+import {supportsMobileDataSaver} from './mobileDataSaver';
 import {clearErrorLog, errorLogCount, saveErrorLog} from './errorLog';
 import type {AudioChoice, Density, Language, ThemeChoice} from './settings';
 import {
@@ -205,6 +206,14 @@ export function SettingsDialog({
   const section_playback = (
         <VStack gap={3}>
           <Heading level={3}>{t('settings.playback')}</Heading>
+          {supportsMobileDataSaver && (
+            <Switch
+              label={t('settings.mobileDataSaver')}
+              description={t('settings.mobileDataSaverDesc')}
+              value={settings.mobileDataSaver}
+              onChange={v => updateSettings({mobileDataSaver: v})}
+            />
+          )}
           <Selector
             label={t('settings.audio')}
             description={t('settings.audioDesc')}

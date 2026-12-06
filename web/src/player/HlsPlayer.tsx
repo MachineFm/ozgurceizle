@@ -1,4 +1,6 @@
 import { DEFAULT_PICTURE, updateSettings, useSettings } from '../settings';
+import { DATA_SAVER_MAX_HEIGHT, useMobileDataSaver } from '../mobileDataSaver';
+import { dataSaverLevels } from './dataSaverLevels';
 import type { PictureSettings } from '../settings';
 import {
   forwardRef, memo, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState,
@@ -281,6 +283,7 @@ const HlsPlayer = forwardRef<PlayerHandle, HlsPlayerProps>(({
      yükseltici ve giriş jeneriği analizi. Bir video öğesi Web Audio'ya bir kez
      bağlanabildiği için zincir ilk gerektiğinde kurulur, sonra yalnızca ayarlanır. */
   const settings = useSettings();
+  const dataSaver = useMobileDataSaver();
   const showToast = useToast();
   const [boost, setBoostState] = useState(sessionBoost);
   /* Ses senkronu (-500..+500 ms): pozitif değer WebAudio DelayNode kullanır;
@@ -886,17 +889,17 @@ const HlsPlayer = forwardRef<PlayerHandle, HlsPlayerProps>(({
         const hls = new HlsClass({
           enableWorker: true,
           lowLatencyMode: false,
-          abrEwmaDefaultEstimate: 6_000_000,
-          testBandwidth: true,
-          backBufferLength: lowMemory ? 15 : 45,
-          maxBufferLength: lowMemory ? 40 : 90,
-          maxMaxBufferLength: lowMemory ? 60 : 180,
-          maxBufferSize: (lowMemory ? 60 : 160) * 1000 * 1000,
+          abrEwmaDefaultEstimate: dataSaver ? 750_000 : 6_000_000,
+          testBandwidth: !dataSaver,
+          backBufferLength: dataSaver ? 10 : lowMemory ? 15 : 45,
+          maxBufferLength: dataSaver ? 12 : lowMemory ? 40 : 90,
+          maxMaxBufferLength: dataSaver ? 20 : lowMemory ? 60 : 180,
+          maxBufferSize: (dataSaver ? 8 : lowMemory ? 60 : 160) * 1000 * 1000,
           maxBufferHole: 0.5,
           nudgeMaxRetry: 6,
           highBufferWatchdogPeriod: 2,
           capLevelToPlayerSize: false,
-          startFragPrefetch: true,
+          startFragPrefetch: !dataSaver,
           progressive: true,
           fragLoadPolicy: loadPolicy,
           playlistLoadPolicy: loadPolicy,
@@ -906,7 +909,13 @@ const HlsPlayer = forwardRef<PlayerHandle, HlsPlayerProps>(({
         hls.loadSource(media.playbackUrl);
         hls.attachMedia(element);
         hls.on(HlsClass.Events.MANIFEST_PARSED, (_event, data) => {
-          setQualityLevels((data.levels || []).map((level, index) => ({
+          const levels = data.levels || [];
+          if (dataSaver && levels.length) {
+            const {cap, fixed} = dataSaverLevels(levels, DATA_SAVER_MAX_HEIGHT);
+            if (fixed >= 0) hls.loadLevel = fixed;
+            else hls.autoLevelCapping = cap;
+          }
+          setQualityLevels(dataSaver ? [] : levels.map((level, index) => ({
             index,
             label: level.height ? `${level.height}p` : `${Math.round((level.bitrate || 0) / 1000)} kbps`,
           })));
@@ -961,7 +970,7 @@ const HlsPlayer = forwardRef<PlayerHandle, HlsPlayerProps>(({
     };
     // `tracks` bilerek bağımlılık değil: oda güncellemesi yeni dizi getirse de yayın yeniden yüklenmesin.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [media.format, media.playbackUrl, retryNonce, setStatus]);
+  }, [dataSaver, media.format, media.playbackUrl, retryNonce, setStatus]);
 
   useEffect(() => () => { if (videoRef.current) videoRef.current.playbackRate = 1; }, []);
 

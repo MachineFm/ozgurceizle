@@ -39,6 +39,8 @@ export interface Settings {
   picture: PictureSettings;
   /** Kart boyutu: sıkı (küçük ekran), normal, geniş (uzaktan bakılan ekran). */
   density: Density;
+  /** Android telefonda katalog görsellerini ve video veri kullanımını azalt. */
+  mobileDataSaver: boolean;
   /** Masaüstünde Discord'da izlenen içeriği göster (Rich Presence). */
   discordPresence: boolean;
   /** İsteğe bağlı özel Discord Application ID (boşsa derlemedeki kimlik kullanılır). */
@@ -78,6 +80,7 @@ const DEFAULTS: Settings = {
   audioBalance: 0,
   picture: DEFAULT_PICTURE,
   density: 'normal',
+  mobileDataSaver: false,
   discordPresence: true,
   discordClientId: '',
 };
@@ -104,6 +107,7 @@ function load(): Settings {
       ...DEFAULTS,
       ...saved,
       language: saved.language === 'en' ? 'en' : 'tr',
+      mobileDataSaver: saved.mobileDataSaver === true,
       hiddenProviders: Array.isArray(saved.hiddenProviders) ? saved.hiddenProviders : [],
       discordPresence: typeof saved.discordPresence === 'boolean' ? saved.discordPresence : true,
       discordClientId: typeof saved.discordClientId === 'string' ? saved.discordClientId : '',

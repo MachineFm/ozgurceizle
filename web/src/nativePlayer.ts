@@ -2,6 +2,7 @@ import {api, episodeTitle, looksLikeHls, playableSources, subtitlesFor} from './
 import type {EpisodeItem, MediaItem, StreamResult} from './api';
 import {recordProgress, resumePosition} from './history';
 import {maxVideoHeight} from './quality';
+import {DATA_SAVER_MAX_HEIGHT, mobileDataSaverEnabled} from './mobileDataSaver';
 import {addWatchTime} from './stats';
 
 /** Native side of the Android build (MainActivity.PlayerBridge → PlayerActivity). */
@@ -116,7 +117,7 @@ export function playNatively(
       startIndex,
       startAt,
       sources,
-      maxHeight: maxVideoHeight(),
+      maxHeight: mobileDataSaverEnabled() ? DATA_SAVER_MAX_HEIGHT : maxVideoHeight(),
       canRefresh,
       next: next ? episodeTitle(next) : null,
     }));

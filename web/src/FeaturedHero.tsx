@@ -14,6 +14,7 @@ import {providerSummary} from './api';
 import {continueEpisode, progressRatio, useHistoryEntry} from './history';
 import {FAVORITES_ID, WATCH_LATER_ID, toggleInList, useListIdsFor} from './lists';
 import {useArtwork, useIsDarkLogo} from './artwork';
+import {useMobileDataSaver} from './mobileDataSaver';
 import styles from './hero.module.css';
 
 /**
@@ -39,12 +40,13 @@ export function FeaturedHero({
 }) {
   const showToast = useToast();
   const isCompact = useMediaQuery('(max-width: 720px)', false) && variant !== 'tv';
-  const art = useArtwork(item, true, 'hero');
+  const dataSaver = useMobileDataSaver();
+  const art = useArtwork(item, !dataSaver, 'hero');
   const [failed, setFailed] = useState<{backdrop?: string | null; logo?: string | null}>({});
-  const backdrop = art?.backdrop && failed.backdrop !== art.backdrop ? art.backdrop : null;
-  const logo = art?.logo && failed.logo !== art.logo ? art.logo : null;
+  const backdrop = !dataSaver && art?.backdrop && failed.backdrop !== art.backdrop ? art.backdrop : null;
+  const logo = !dataSaver && art?.logo && failed.logo !== art.logo ? art.logo : null;
   const [failedPoster, setFailedPoster] = useState<{itemUrl: string; url: string} | null>(null);
-  const poster = !backdrop && item.poster && !(failedPoster?.itemUrl === item.url && failedPoster.url === item.poster)
+  const poster = !dataSaver && !backdrop && item.poster && !(failedPoster?.itemUrl === item.url && failedPoster.url === item.poster)
     ? item.poster
     : null;
   const posterImage = poster && (
