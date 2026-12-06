@@ -9,7 +9,7 @@
 - [x] 02 — TV kumandası: kart odağını geri yükle ve son aramalara erişim sağla.
 - [x] 03 — TV okunabilirliği ve belirgin odak.
 - [ ] 04 — Telefonda daha kısa gezinme; geri dönünce arama ve kaydırma konumunu koru.
-- [ ] 05 — Yavaş bağlantıda son başarılı kataloğu göster.
+- [x] 05 — Yavaş bağlantıda son başarılı kataloğu göster.
 - [ ] 06 — Telefon veri tasarrufu (afiş ve video).
 
 ### Oynatma
@@ -88,6 +88,8 @@
 - Uygulama açıkken emülatörde menü → Canlı TV → **ATV** akışı tamamlandı ve yeni ANR gözlenmedi. Video 1920 × 1080 olarak tanındı; oynatma zamanı 6,36 → 8,02 sn ilerledi, fakat kare sayacı iki örnekte de 0 kaldı ve 55 sn içinde `requestVideoFrameCallback` alınmadı. İlk video karesi doğrulanmadı; bu sonuç Beko’da doğrulanan ATV oynatmasından ayrı. Aşağıdaki host GPU denemesi grafik modu karşılaştırmasıdır.
 - Aynı x86_64 APK, Android 14 emülatörü `-gpu host` (NVIDIA GTX 1060, GLES 3.1, WebView 113.0.5672.136) ile denendi. APK SHA‑256 aynıydı. Activity açılışları **7651 / 1699 / 1270 ms** (medyan **1699 ms**); 32 kart gözlemi ADB başlangıcından **27338 / 4282 / 4240 ms**, WebView performans zamanından 5964 / 2028 / 1922 ms. Bu koşuda da yeni ANR oluştu: FocusEvent beklemesi **5003 ms**. ATV videosu 1920×1080 ve `readyState=4` idi, oynatma zamanı 13,69 → 15,20 sn ilerledi; iki örnekte kare sayacı **0**, 55 sn içinde `requestVideoFrameCallback` yoktu. Grafik modu değiştirmek ilk kare sorununu çözmedi; emülatör WebView/codec sonucu olarak kaydedildi. Fiziksel telefon testi hâlâ yok.
 - 393 CSS px emülatöründe Ana sayfa kısayolu kullanıldı. Gerçek **Dar Alanda Kısa Paslaşmalar** detayını açıp kapattıktan sonra katalog kaydırma konumu değişmedi (`scrollTop`: 288,73 → 288,73). Ayrı dokunma koşusunda **Ara → The Mentalist → gerçek sonuç detayı → geri** tamamlandı; arama kutusunda aynı metin ve sonuç kartı kaldı (`PHONE_SEARCH_RETURN`, 393 CSS px). Kısayollar, katalog kaydırma konumu ve arama dönüşü emülatörde doğrulandı; görev 04 fiziksel telefon kontrolü için açık.
+
+- Görev 05: Android emülatöründe 2500 ms ağ gecikmesi ve EDGE hız sınırı altında sayfa yenilendi. WebView gezinmesinden **1267 ms** sonra **32 kart** gözlendi; hepsi önceden kaydedilmiş 600 öğelik gerçek katalogdaydı ve `savedAt` henüz değişmemişti. Önbellekte eski localhost afiş adresi yoktu (`stalePosters=0`). Ağ ayarları geri alındı (`OK OK`). Bu, masaüstü Tauri önbellek testiyle birlikte akışı doğrular; fiziksel telefon performans ölçümü değildir.
 
 ### Ortak kontroller
 
