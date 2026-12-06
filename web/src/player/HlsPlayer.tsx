@@ -760,13 +760,15 @@ const HlsPlayer = forwardRef<PlayerHandle, HlsPlayerProps>(({
     const onPlaying = () => setStatus('ready');
     const onCanPlay = () => { if (statusRef.current !== 'error') setStatus('ready'); };
     const onWaiting = () => { if (statusRef.current !== 'error' && statusRef.current !== 'loading') setStatus('buffering'); };
-    const onError = () => {
-      if (statusRef.current === 'loading' || statusRef.current === 'buffering') {
-        const message = 'Yayın yüklenemedi. İnternet bağlantınızı kontrol edip yeniden deneyin.';
-        setError(message);
-        setStatus('error');
-        callbacksRef.current.onPlaybackError?.(message);
-      }
+    const onError = (event: Event) => {
+      // hls.js owns MSE recovery; the file loader has its own error handler.
+      // An event without MediaError (e.g. while resetting the element) must
+      // not switch modes and abort a manifest request in flight.
+      if (event.target !== video || !video.error || hlsRef.current || media.format === 'file' || statusRef.current === 'error') return;
+      const message = 'Yayın yüklenemedi. İnternet bağlantınızı kontrol edip yeniden deneyin.';
+      setError(message);
+      setStatus('error');
+      callbacksRef.current.onPlaybackError?.(message);
     };
     const onVolume = () => { setMuted(video.muted); };
     const onEndedEvent = () => {
@@ -792,7 +794,7 @@ const HlsPlayer = forwardRef<PlayerHandle, HlsPlayerProps>(({
     const enterPip = () => { setPipActive(true); showNativeTrack(true); };
     const leavePip = () => { setPipActive(false); showNativeTrack(false); };
 
-    const listeners: Array<[string, () => void]> = [
+    const listeners: Array<[string, EventListener]> = [
       ['timeupdate', onTime], ['seeked', onSeeked], ['play', onPlay], ['pause', onPause], ['playing', onPlaying],
       ['canplay', onCanPlay], ['waiting', onWaiting], ['error', onError], ['volumechange', onVolume], ['ended', onEndedEvent],
       ['webkitbeginfullscreen', begin], ['webkitendfullscreen', end], ['webkitpresentationmodechanged', presentationModeChanged],
@@ -805,7 +807,7 @@ const HlsPlayer = forwardRef<PlayerHandle, HlsPlayerProps>(({
     setRemotePlaybackSupported(Boolean(typeof webkit.webkitShowPlaybackTargetPicker === 'function' || webkit.remote?.prompt));
 
     return () => listeners.forEach(([name, handler]) => video.removeEventListener(name, handler));
-  }, [setStatus, video]);
+  }, [media.format, setStatus, video]);
 
   /* ------------------------------------------------------ kaynak yükleme */
 
